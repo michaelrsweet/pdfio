@@ -1865,13 +1865,13 @@ pdfioFileCreateFontObjFromFile(
     const char   *filename,		// I - Filename
     bool         unicode)		// I - Force Unicode
 {
-  ttf_t		*font;			// TrueType font
+  ttf_t		*font = NULL;		// TrueType font
   pdfio_dict_t	*file;			// Font file dictionary
   pdfio_obj_t	*obj,			// Font object
 		*file_obj = NULL;	// Font file object
   pdfio_stream_t *st = NULL;		// Font stream
   int		fd = -1;		// File
-  unsigned char	buffer[16384];		// Read buffer
+  unsigned char	*buffer = NULL;		// Read buffer
   ssize_t	bytes;			// Bytes read
 
 
@@ -1891,6 +1891,9 @@ pdfioFileCreateFontObjFromFile(
     return (NULL);
   }
 
+  if ((buffer = malloc(PDFIO_BUF_SIZE)) == NULL)
+    goto error;
+
   if ((font = ttfCreate(filename, 0, (ttf_err_cb_t)ttf_error_cb, pdf)) == NULL)
     goto error;
 
@@ -1906,13 +1909,15 @@ pdfioFileCreateFontObjFromFile(
   if ((st = pdfioObjCreateStream(file_obj, PDFIO_FILTER_FLATE)) == NULL)
     goto error;
 
-  while ((bytes = read(fd, buffer, sizeof(buffer))) > 0)
+  while ((bytes = read(fd, buffer, PDFIO_BUF_SIZE)) > 0)
   {
     if (!pdfioStreamWrite(st, buffer, (size_t)bytes))
       goto error;
   }
 
   close(fd);
+
+  free(buffer);
 
   pdfioStreamClose(st);
 
@@ -1927,6 +1932,8 @@ pdfioFileCreateFontObjFromFile(
 
   if (fd >= 0)
     close(fd);
+
+  free(buffer);
 
   if (st)
     pdfioStreamClose(st);

@@ -21,11 +21,14 @@
     <ClInclude Include="pdfio-content.h">
       <Filter>Header Files</Filter>
     </ClInclude>
-    <ClInclude Include="pdfio-private.h">
-      <Filter>Header Files</Filter>
+    <ClInclude Include="ttf\ttf.h">
+      <Filter>Source Files</Filter>
     </ClInclude>
-    <ClInclude Include="ttf.h">
-      <Filter>Header Files</Filter>
+    <ClInclude Include="ttf\ttf-private.h">
+      <Filter>Source Files</Filter>
+    </ClInclude>
+    <ClInclude Include="pdfio-private.h">
+      <Filter>Source Files</Filter>
     </ClInclude>
   </ItemGroup>
   <ItemGroup>
@@ -62,9 +65,6 @@
     <ClCompile Include="pdfio-value.c">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="ttf.c">
-      <Filter>Source Files</Filter>
-    </ClCompile>
     <ClCompile Include="pdfio-aes.c">
       <Filter>Source Files</Filter>
     </ClCompile>
@@ -78,6 +78,15 @@
       <Filter>Source Files</Filter>
     </ClCompile>
     <ClCompile Include="pdfio-sha256.c">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="pdfio-lzw.c">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="ttf\ttf-cache.c">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="ttf\ttf-file.c">
       <Filter>Source Files</Filter>
     </ClCompile>
   </ItemGroup>
