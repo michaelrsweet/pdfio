@@ -3308,8 +3308,9 @@ write_font_test(
     }
     else
     {
-      // Font may not exist on this system, so this is not a failure
-      testEnd(true);
+      // Font not found...
+      testEnd(false);
+      return (1);
     }
   }
   else
