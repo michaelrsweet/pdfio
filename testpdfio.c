@@ -51,7 +51,7 @@ static int	write_alpha_test(pdfio_file_t *pdf, int number, pdfio_obj_t *font);
 static int	write_color_patch(pdfio_stream_t *st, bool device);
 static int	write_color_test(pdfio_file_t *pdf, int number, pdfio_obj_t *font);
 static int	write_emoji_test(pdfio_file_t *pdf, int number, pdfio_obj_t  *font);
-static int	write_font_test(pdfio_file_t *pdf, int number, pdfio_obj_t *font, const char *textfontfile, bool unicode);
+static int	write_font_test(pdfio_file_t *pdf, int number, pdfio_obj_t *font, const char *textfontfile, bool system, bool unicode);
 static int	write_gif_tests(pdfio_file_t *pdf, int number, pdfio_obj_t *font);
 static int	write_header_footer(pdfio_stream_t *st, const char *title, int number);
 static pdfio_obj_t *write_image_object(pdfio_file_t *pdf, _pdfio_predictor_t predictor);
@@ -3132,7 +3132,8 @@ write_font_test(
     pdfio_file_t *pdf,			// I - PDF file
     int          number,		// I - Page number
     pdfio_obj_t  *font,			// I - Page number font
-    const char   *textfontfile,		// I - Text font file
+    const char   *textfontfile,		// I - Text font file/name
+    bool         system,		// I - Lookup system font
     bool         unicode)		// I - Use Unicode font?
 {
   pdfio_dict_t		*dict;		// Page dictionary
@@ -3297,52 +3298,34 @@ write_font_test(
   };
 
 
-  testBegin("pdfioFileCreateFontObjFromFile(%s)", textfontfile);
-  if ((textfont = pdfioFileCreateFontObjFromFile(pdf, textfontfile, unicode)) != NULL)
+  if (system)
   {
-    testEnd(true);
+    // Test with a common font family
+    testBegin("pdfioFileCreateFontObjFromSystem(%s, unicode=%s)", textfontfile, unicode ? "true" : "false");
+    if ((textfont = pdfioFileCreateFontObjFromSystem(pdf, textfontfile, PDFIO_FONTSTYLE_NORMAL, PDFIO_FONTWEIGHT_400, PDFIO_FONTWIDTH_NORMAL, unicode)) != NULL)
+    {
+      testEnd(true);
+    }
+    else
+    {
+      // Font may not exist on this system, so this is not a failure
+      testEnd(true);
+    }
   }
   else
   {
-    testEnd(false);
-    return (1);
-  }
-
-  testBegin("pdfioFileCreateFontObjFromSystem");
-  {
-    pdfio_obj_t *sysfont;
-
-    // Test with a common font family
-    sysfont = pdfioFileCreateFontObjFromSystem(pdf, "Arial", PDFIO_FONTSTYLE_NORMAL, PDFIO_FONTWEIGHT_400, PDFIO_FONTWIDTH_NORMAL, false);
-
-    if (sysfont)
+    testBegin("pdfioFileCreateFontObjFromFile(%s, unicode=%s)", textfontfile, unicode ? "true" : "false");
+    if ((textfont = pdfioFileCreateFontObjFromFile(pdf, textfontfile, unicode)) != NULL)
     {
       testEnd(true);
     }
     else
     {
-      // Font may not exist on this system, so this is not a failure
-      testEnd(true);
+      testEnd(false);
+      return (1);
     }
   }
 
-  testBegin("pdfioFileCreateFontObjFromSystem(unicode)");
-  {
-    pdfio_obj_t *sysfont;
-
-    // Test with unicode=true
-    sysfont = pdfioFileCreateFontObjFromSystem(pdf, "Arial", PDFIO_FONTSTYLE_NORMAL, PDFIO_FONTWEIGHT_400, PDFIO_FONTWIDTH_NORMAL, true);
-
-    if (sysfont)
-    {
-      testEnd(true);
-    }
-    else
-    {
-      // Font may not exist on this system, so this is not a failure
-      testEnd(true);
-    }
-  }
   testBegin("pdfioDictCreate");
   if ((dict = pdfioDictCreate(pdf)) != NULL)
   {
@@ -5447,17 +5430,37 @@ write_unit_file(
   pagenum ++;
 
   // Test TrueType fonts...
-  if (write_font_test(outpdf, pagenum, helvetica, "testfiles/OpenSans-Regular.ttf", false))
+  if (write_font_test(outpdf, pagenum, helvetica, "testfiles/OpenSans-Regular.ttf", /*system*/false, /*unicode*/false))
     return (1);
 
   pagenum ++;
 
-  if (write_font_test(outpdf, pagenum, helvetica, "testfiles/OpenSans-Regular.ttf", true))
+  if (write_font_test(outpdf, pagenum, helvetica, "testfiles/OpenSans-Regular.ttf", /*system*/false, /*unicode*/true))
     return (1);
 
   pagenum ++;
 
-  if (write_font_test(outpdf, pagenum, helvetica, "testfiles/NotoSansJP-Regular.otf", true))
+  if (write_font_test(outpdf, pagenum, helvetica, "testfiles/NotoSansJP-Regular.otf", /*system*/false, /*unicode*/true))
+    return (1);
+
+  pagenum ++;
+
+  if (write_font_test(outpdf, pagenum, helvetica, "serif", /*system*/true, /*unicode*/false))
+    return (1);
+
+  pagenum ++;
+
+  if (write_font_test(outpdf, pagenum, helvetica, "sans-serif", /*system*/true, /*unicode*/true))
+    return (1);
+
+  pagenum ++;
+
+  if (write_font_test(outpdf, pagenum, helvetica, "monospace", /*system*/true, /*unicode*/false))
+    return (1);
+
+  pagenum ++;
+
+  if (write_font_test(outpdf, pagenum, helvetica, "cursive", /*system*/true, /*unicode*/true))
     return (1);
 
   pagenum ++;

@@ -1,4 +1,4 @@
-.TH pdfio 3 "pdf read/write library" "2026-07-31" "pdf read/write library"
+.TH pdfio 3 "pdf read/write library" "2026-11-30" "pdf read/write library"
 .SH NAME
 pdfio \- pdf read/write library
 .SH Introduction
@@ -4261,7 +4261,21 @@ on the specified family, style, weight, and stretch properties.  The font is
 embedded in the PDF file.
 .PP
 The "family" parameter is the font family name such as "Arial" or
-"Helvetica".
+"Helvetica".  The following string constants can be used to lookup generic
+font family names:
+.PP
+.IP \(bu 5
+\fBPDFIO_FONTFAMILY_CURSIVE\fR: Cursive/handwriting font class (Zapf Chancery,
+  etc.)
+.IP \(bu 5
+\fBPDFIO_FONTFAMILY_FANTASY\fR: Fantasy font class (Impact, etc.)
+.IP \(bu 5
+\fBPDFIO_FONTFAMILY_MONOSPACE\fR: Fixed-width font class (Courier New, etc.)
+.IP \(bu 5
+\fBPDFIO_FONTFAMILY_SANS_SERIF\fR: Sans serif font class (Arial, Helvetica,
+  etc.)
+.IP \(bu 5
+\fBPDFIO_FONTFAMILY_SERIF\fR: Serif font class (Times New Roman, etc.)
 .PP
 The "style" parameter specifies the font style - \fBPDFIO_FONTSTYLE_UNSPEC\fR for
 any style, \fBPDFIO_FONTSTYLE_NORMAL\fR for normal text,
@@ -5368,6 +5382,14 @@ This function creates a formatted string associated with the PDF file
 .PP
 \fBNULL\fR is returned on error, otherwise a \fBchar *\fR that is valid until
 \fBpdfioFileClose\fR is called.
+.SS u32decode
+Decode a 32-bit unsigned integer from a char array.
+.PP
+.nf
+unsigned  u32decode (
+    unsigned char *ptr
+);
+.fi
 .SH STRUCTURES
 .SS pdfio_rect_s
 PDF rectangle

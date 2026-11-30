@@ -506,6 +506,7 @@ span.string {
 <li><a href="#pdfioStreamWrite">pdfioStreamWrite</a></li>
 <li><a href="#pdfioStringCreate">pdfioStringCreate</a></li>
 <li><a href="#pdfioStringCreatef">pdfioStringCreatef</a></li>
+<li><a href="#u32decode">u32decode</a></li>
 </ul></li>
 <li><a href="#TYPES">Data Types</a><ul class="subcontents">
 <li><a href="#pdfio_array_t">pdfio_array_t</a></li>
@@ -4433,9 +4434,23 @@ on the specified family, style, weight, and stretch properties.  The font is
 embedded in the PDF file.<br>
 <br>
 The &quot;family&quot; parameter is the font family name such as &quot;Arial&quot; or
-&quot;Helvetica&quot;.<br>
-<br>
-The &quot;style&quot; parameter specifies the font style - <code>PDFIO_FONTSTYLE_UNSPEC</code> for
+&quot;Helvetica&quot;.  The following string constants can be used to lookup generic
+font family names:
+
+</p><ul>
+<li><code>PDFIO_FONTFAMILY_CURSIVE</code>: Cursive/handwriting font class (Zapf Chancery,
+  etc.)
+</li>
+<li><code>PDFIO_FONTFAMILY_FANTASY</code>: Fantasy font class (Impact, etc.)
+</li>
+<li><code>PDFIO_FONTFAMILY_MONOSPACE</code>: Fixed-width font class (Courier New, etc.)
+</li>
+<li><code>PDFIO_FONTFAMILY_SANS_SERIF</code>: Sans serif font class (Arial, Helvetica,
+  etc.)
+</li>
+<li><code>PDFIO_FONTFAMILY_SERIF</code>: Serif font class (Times New Roman, etc.)</li>
+</ul>
+<p class="discussion">The &quot;style&quot; parameter specifies the font style - <code>PDFIO_FONTSTYLE_UNSPEC</code> for
 any style, <code>PDFIO_FONTSTYLE_NORMAL</code> for normal text,
 <code>PDFIO_FONTSTYLE_ITALIC</code> for italic text, or <code>PDFIO_FONTSTYLE_OBLIQUE</code> for
 oblique (angled) text.<br>
@@ -5880,6 +5895,17 @@ proper read length.</p>
 <br>
 <code>NULL</code> is returned on error, otherwise a <code>char *</code> that is valid until
 <code>pdfioFileClose</code> is called.</p>
+<h3 class="function"><a id="u32decode">u32decode</a></h3>
+<p class="description">Decode a 32-bit unsigned integer from a char array.</p>
+<p class="code">
+<span class="reserved">unsigned</span> u32decode(<span class="reserved">unsigned</span> <span class="reserved">char</span> *ptr);</p>
+<h4 class="parameters">Parameters</h4>
+<table class="list"><tbody>
+<tr><th>ptr</th>
+<td class="description">Pointer to bytes</td></tr>
+</tbody></table>
+<h4 class="returnvalue">Return Value</h4>
+<p class="description">32-bit unsigned integer</p>
 <h2 class="title"><a id="TYPES">Data Types</a></h2>
 <h3 class="typedef"><a id="pdfio_array_t">pdfio_array_t</a></h3>
 <p class="description">Array of PDF values</p>

@@ -25,6 +25,17 @@
 
 
 //
+// Strings...
+//
+
+const char *PDFIO_FONTFAMILY_CURSIVE = "cursive";
+const char *PDFIO_FONTFAMILY_FANTASY = "fantasy";
+const char *PDFIO_FONTFAMILY_MONOSPACE = "monospace";
+const char *PDFIO_FONTFAMILY_SANS_SERIF = "sans-serif";
+const char *PDFIO_FONTFAMILY_SERIF = "serif";
+
+
+//
 // Local constants...
 //
 
@@ -1954,7 +1965,16 @@ pdfioFileCreateFontObjFromFile(
 // embedded in the PDF file.
 //
 // The "family" parameter is the font family name such as "Arial" or
-// "Helvetica".
+// "Helvetica".  The following string constants can be used to lookup generic
+// font family names:
+//
+// - `PDFIO_FONTFAMILY_CURSIVE`: Cursive/handwriting font class (Zapf Chancery,
+//   etc.)
+// - `PDFIO_FONTFAMILY_FANTASY`: Fantasy font class (Impact, etc.)
+// - `PDFIO_FONTFAMILY_MONOSPACE`: Fixed-width font class (Courier New, etc.)
+// - `PDFIO_FONTFAMILY_SANS_SERIF`: Sans serif font class (Arial, Helvetica,
+//   etc.)
+// - `PDFIO_FONTFAMILY_SERIF`: Serif font class (Times New Roman, etc.)
 //
 // The "style" parameter specifies the font style - `PDFIO_FONTSTYLE_UNSPEC` for
 // any style, `PDFIO_FONTSTYLE_NORMAL` for normal text,
@@ -1992,8 +2012,10 @@ pdfioFileCreateFontObjFromSystem(
     pdfio_fontwidth_t  width,		// I - Font width/stretching
     bool               unicode)		// I - Force Unicode
 {
-  ttf_t		*font;			// Matching font
+  pdfio_obj_t	*fontobj = NULL;	// Font object
+  ttf_t		*font = NULL;		// Matching font
   const char	*filename;		// Font file path
+  ttf_cache_t	*matches = NULL;	// Matching fonts
 
 
   // Range check input...
@@ -2006,7 +2028,6 @@ pdfioFileCreateFontObjFromSystem(
     return (NULL);
   }
 
-
   // Create/get the font cache...
   if (pdf->cache == NULL)
   {
@@ -2015,17 +2036,64 @@ pdfioFileCreateFontObjFromSystem(
   }
 
   // Find a matching font...
-  if ((font = ttfCacheFind(pdf->cache, family, (ttf_style_t)style, (ttf_weight_t)weight, (ttf_stretch_t)width)) == NULL)
-    return (NULL);
-
-  // Get the filename for the matching font...
-  if ((filename = ttfGetFilename(font)) == NULL)
+  if (!strcmp(family, PDFIO_FONTFAMILY_CURSIVE) || !strcmp(family, PDFIO_FONTFAMILY_FANTASY) || !strcmp(family, PDFIO_FONTFAMILY_MONOSPACE) || !strcmp(family, PDFIO_FONTFAMILY_SANS_SERIF) || !strcmp(family, PDFIO_FONTFAMILY_SERIF))
   {
-    _pdfioFileError(pdf, "Unable to get filename for system font '%s'.", family);
-    return (NULL);
+    // Lookup classes of fonts
+    ttf_class_t	font_class = TTF_CLASS_UNSPEC;
+					// Font class
+    bool	fixed_pitch = false;	// Fixed width font?
+
+    if (!strcmp(family, PDFIO_FONTFAMILY_CURSIVE))
+      font_class = TTF_CLASS_SCRIPTS;
+    else if (!strcmp(family, PDFIO_FONTFAMILY_FANTASY))
+      font_class = TTF_CLASS_ORNAMENTALS;
+    else if (!strcmp(family, PDFIO_FONTFAMILY_MONOSPACE))
+      fixed_pitch = true;
+    else if (!strcmp(family, PDFIO_FONTFAMILY_SANS_SERIF))
+      font_class = TTF_CLASS_SANS_SERIF;
+    else
+      font_class = (ttf_class_t)(TTF_CLASS_OLDSTYLE_SERIFS | TTF_CLASS_TRANSITIONAL_SERIFS | TTF_CLASS_MODERN_SERIFS | TTF_CLASS_CLARENDON_SERIFS | TTF_CLASS_SLAB_SERIFS | TTF_CLASS_FREEFORM_SERIFS);
+
+    if ((matches = ttfCacheSearch(pdf->cache, font_class, (ttf_style_t)style, (ttf_weight_t)weight, (ttf_stretch_t)width, fixed_pitch)) != NULL)
+    {
+      size_t			i;	// Looping var
+      static const char * const preferred[] =
+      {					// Preferred font families
+        "Times New Roman", "Liberation Serif", "Times Roman", "Nimbus Roman", "Open Serif", "DejaVu Serif", "Roboto Serif",
+	"Helvetica Neue", "Arial", "Liberation Sans", "Helvetica", "Nimbus Sans", "Open Sans", "DejaVu Sans", "Roboto",
+	"Courier New", "Liberation Mono", "Courier", "Nimbus Mono", "DejaVu Sans Mono", "Roboto Mono",
+	"Zapf Chancery", "Apple Chancery", "URW Chancery L", "Zapfino", "Comic Sans MS", "Comic Sans",
+	"Marker Felt", "Impact", "Blippo"
+      };
+
+      for (i = 0; i < (sizeof(preferred) / sizeof(preferred[0])); i ++)
+      {
+      	if ((font = ttfCacheFind(matches, preferred[i], TTF_STYLE_UNSPEC, TTF_WEIGHT_UNSPEC, TTF_STRETCH_UNSPEC)) != NULL)
+      	  break;
+      }
+
+      if (!font)
+	font = ttfCacheGetFont(matches, 0);
+    }
+  }
+  else
+  {
+    // Lookup a single font...
+    font = ttfCacheFind(pdf->cache, family, (ttf_style_t)style, (ttf_weight_t)weight, (ttf_stretch_t)width);
   }
 
-  return (pdfioFileCreateFontObjFromFile(pdf, filename, unicode));
+  if (font)
+  {
+    // Get the filename for the matching font...
+    if ((filename = ttfGetFilename(font)) == NULL)
+      _pdfioFileError(pdf, "Unable to get filename for system font '%s'.", family);
+    else
+      fontobj = pdfioFileCreateFontObjFromFile(pdf, filename, unicode);
+  }
+
+  ttfCacheDelete(matches);
+
+  return (fontobj);
 }
 
 

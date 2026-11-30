@@ -94,6 +94,17 @@ typedef enum pdfio_textrendering_e	// Text rendering modes
 
 
 //
+// Font family strings...
+//
+
+extern const char	*PDFIO_FONTFAMILY_CURSIVE _PDFIO_PUBLIC;
+extern const char	*PDFIO_FONTFAMILY_FANTASY _PDFIO_PUBLIC;
+extern const char	*PDFIO_FONTFAMILY_MONOSPACE _PDFIO_PUBLIC;
+extern const char	*PDFIO_FONTFAMILY_SANS_SERIF _PDFIO_PUBLIC;
+extern const char	*PDFIO_FONTFAMILY_SERIF _PDFIO_PUBLIC;
+
+
+//
 // Functions...
 //
 

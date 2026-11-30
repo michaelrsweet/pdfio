@@ -15,7 +15,7 @@ v1.7.0 - YYYY-MM-DD
 - Added `pdfioPageGetXxx` functions to get values from the page dictionaries
   (Issue #150)
 - Added `pdfioFileCreateFontObjFromSystem` function to create font objects
-  from system fonts (Issue #173)
+  from system fonts (Issue #173, Issue #176)
 - Fixed a buffer overflow in the (still not enabled) AES-256 code.
 
 
