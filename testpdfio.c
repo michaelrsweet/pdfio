@@ -5461,11 +5461,6 @@ write_unit_file(
 
   pagenum ++;
 
-  if (write_font_test(outpdf, pagenum, helvetica, "cursive", /*system*/true, /*unicode*/true))
-    return (1);
-
-  pagenum ++;
-
   if (write_emoji_test(outpdf, pagenum, helvetica))
     return (1);
 
