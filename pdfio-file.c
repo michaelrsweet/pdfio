@@ -842,6 +842,8 @@ pdfioFileFindObj(
 //
 // 'pdfioFileGetAuthor()' - Get the author for a PDF file.
 //
+// This function gets the author for a PDF file as a UTF-8 string.
+//
 
 const char *				// O - Author or `NULL` for none
 pdfioFileGetAuthor(pdfio_file_t *pdf)	// I - PDF file
@@ -877,6 +879,8 @@ pdfioFileGetCreationDate(
 
 //
 // 'pdfioFileGetCreator()' - Get the creator string for a PDF file.
+//
+// This function gets the creator for a PDF file as a UTF-8 string.
 //
 
 const char *				// O - Creator string or `NULL` for none
@@ -1034,6 +1038,8 @@ pdfioFileGetPermissions(
 //
 // 'pdfioFileGetProducer()' - Get the producer string for a PDF file.
 //
+// This function gets the producer for a PDF file as a UTF-8 string.
+//
 
 const char *				// O - Producer string or `NULL` for none
 pdfioFileGetProducer(pdfio_file_t *pdf)	// I - PDF file
@@ -1045,6 +1051,8 @@ pdfioFileGetProducer(pdfio_file_t *pdf)	// I - PDF file
 //
 // 'pdfioFileGetSubject()' - Get the subject for a PDF file.
 //
+// This function gets the subject for a PDF file as a UTF-8 string.
+//
 
 const char *				// O - Subject or `NULL` for none
 pdfioFileGetSubject(pdfio_file_t *pdf)	// I - PDF file
@@ -1055,6 +1063,8 @@ pdfioFileGetSubject(pdfio_file_t *pdf)	// I - PDF file
 
 //
 // 'pdfioFileGetTitle()' - Get the title for a PDF file.
+//
+// This function gets the title for a PDF file as a UTF-8 string.
 //
 
 const char *				// O - Title or `NULL` for none
@@ -1261,13 +1271,15 @@ pdfioFileOpen(
 //
 // 'pdfioFileSetAuthor()' - Set the author for a PDF file.
 //
+// This function sets the author for a PDF file as a UTF-8 string.
+//
 
 void
 pdfioFileSetAuthor(pdfio_file_t *pdf,	// I - PDF file
                    const char   *value)	// I - Value
 {
   if (pdf && pdf->info_obj)
-    pdfioDictSetString(pdf->info_obj->value.value.dict, "Author", pdfioStringCreate(pdf, value));
+    pdfioDictSetText(pdf->info_obj->value.value.dict, "Author", pdfioStringCreate(pdf, value));
 }
 
 
@@ -1288,13 +1300,15 @@ pdfioFileSetCreationDate(
 //
 // 'pdfioFileSetCreator()' - Set the creator string for a PDF file.
 //
+// This function sets the creator for a PDF file as a UTF-8 string.
+//
 
 void
 pdfioFileSetCreator(pdfio_file_t *pdf,	// I - PDF file
                     const char   *value)// I - Value
 {
   if (pdf && pdf->info_obj)
-    pdfioDictSetString(pdf->info_obj->value.value.dict, "Creator", pdfioStringCreate(pdf, value));
+    pdfioDictSetText(pdf->info_obj->value.value.dict, "Creator", pdfioStringCreate(pdf, value));
 }
 
 
@@ -1392,6 +1406,8 @@ pdfioFileSetPermissions(
 //
 // 'pdfioFileSetSubject()' - Set the subject for a PDF file.
 //
+// This function sets the subject for a PDF file as a UTF-8 string.
+//
 
 void
 pdfioFileSetSubject(
@@ -1399,12 +1415,14 @@ pdfioFileSetSubject(
     const char   *value)		// I - Value
 {
   if (pdf && pdf->info_obj)
-    pdfioDictSetString(pdf->info_obj->value.value.dict, "Subject", pdfioStringCreate(pdf, value));
+    pdfioDictSetText(pdf->info_obj->value.value.dict, "Subject", pdfioStringCreate(pdf, value));
 }
 
 
 //
 // 'pdfioFileSetTitle()' - Set the title for a PDF file.
+//
+// This function sets the title for a PDF file as a UTF-8 string.
 //
 
 void
@@ -1412,7 +1430,7 @@ pdfioFileSetTitle(pdfio_file_t *pdf,	// I - PDF file
                   const char   *value)	// I - Value
 {
   if (pdf && pdf->info_obj)
-    pdfioDictSetString(pdf->info_obj->value.value.dict, "Title", pdfioStringCreate(pdf, value));
+    pdfioDictSetText(pdf->info_obj->value.value.dict, "Title", pdfioStringCreate(pdf, value));
 }
 
 
@@ -1853,7 +1871,7 @@ get_info_string(pdfio_file_t *pdf,	// I - PDF file
   if (!pdf || !pdf->info_obj || (dict = pdfioObjGetDict(pdf->info_obj)) == NULL)
     return (NULL);
   else
-    return (pdfioDictGetString(dict, key));
+    return (pdfioDictGetText(dict, key));
 }
 
 

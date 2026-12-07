@@ -6,6 +6,29 @@
 	objectVersion = 54;
 	objects = {
 
+/* Begin PBXAggregateTarget section */
+		279EEEA730C5CDC6002C2A00 /* All */ = {
+			isa = PBXAggregateTarget;
+			buildConfigurationList = 279EEEA830C5CDC6002C2A00 /* Build configuration list for PBXAggregateTarget "All" */;
+			buildPhases = (
+			);
+			dependencies = (
+				279EEEAC30C5CDD4002C2A00 /* PBXTargetDependency */,
+				279EEEAE30C5CDD4002C2A00 /* PBXTargetDependency */,
+				279EEEB030C5CDD4002C2A00 /* PBXTargetDependency */,
+				279EEEB230C5CDD4002C2A00 /* PBXTargetDependency */,
+				279EEEB430C5CDD4002C2A00 /* PBXTargetDependency */,
+				279EEEB630C5CDD4002C2A00 /* PBXTargetDependency */,
+				279EEEB830C5CDD4002C2A00 /* PBXTargetDependency */,
+				279EEEBA30C5CDD4002C2A00 /* PBXTargetDependency */,
+			);
+			name = All;
+			packageProductDependencies = (
+			);
+			productName = All;
+		};
+/* End PBXAggregateTarget section */
+
 /* Begin PBXBuildFile section */
 		271EA705265B2B1000ACDD39 /* pdfio-content.c in Sources */ = {isa = PBXBuildFile; fileRef = 271EA703265B2B1000ACDD39 /* pdfio-content.c */; };
 		271EA706265B2B1000ACDD39 /* pdfio-content.h in Headers */ = {isa = PBXBuildFile; fileRef = 271EA704265B2B1000ACDD39 /* pdfio-content.h */; settings = {ATTRIBUTES = (Public, ); }; };
@@ -28,6 +51,26 @@
 		2741C9A42F05872C002D93F2 /* ttf-private.h in Headers */ = {isa = PBXBuildFile; fileRef = 2741C9A12F05872C002D93F2 /* ttf-private.h */; };
 		2741C9A52F05872C002D93F2 /* ttf.h in Headers */ = {isa = PBXBuildFile; fileRef = 2741C99E2F05872C002D93F2 /* ttf.h */; };
 		279E103B267D04E600D3A349 /* libz.tbd in Frameworks */ = {isa = PBXBuildFile; fileRef = 279E103A267D04E600D3A349 /* libz.tbd */; };
+		279EEE5730C5CD38002C2A00 /* libz.tbd in Frameworks */ = {isa = PBXBuildFile; fileRef = 279E103A267D04E600D3A349 /* libz.tbd */; };
+		279EEE5830C5CD38002C2A00 /* libpdfio.a in Frameworks */ = {isa = PBXBuildFile; fileRef = 273440B0263D6FE200FBFD63 /* libpdfio.a */; };
+		279EEE6430C5CD3B002C2A00 /* libz.tbd in Frameworks */ = {isa = PBXBuildFile; fileRef = 279E103A267D04E600D3A349 /* libz.tbd */; };
+		279EEE6530C5CD3B002C2A00 /* libpdfio.a in Frameworks */ = {isa = PBXBuildFile; fileRef = 273440B0263D6FE200FBFD63 /* libpdfio.a */; };
+		279EEE7130C5CD42002C2A00 /* libz.tbd in Frameworks */ = {isa = PBXBuildFile; fileRef = 279E103A267D04E600D3A349 /* libz.tbd */; };
+		279EEE7230C5CD42002C2A00 /* libpdfio.a in Frameworks */ = {isa = PBXBuildFile; fileRef = 273440B0263D6FE200FBFD63 /* libpdfio.a */; };
+		279EEE7E30C5CD46002C2A00 /* libz.tbd in Frameworks */ = {isa = PBXBuildFile; fileRef = 279E103A267D04E600D3A349 /* libz.tbd */; };
+		279EEE7F30C5CD46002C2A00 /* libpdfio.a in Frameworks */ = {isa = PBXBuildFile; fileRef = 273440B0263D6FE200FBFD63 /* libpdfio.a */; };
+		279EEE8B30C5CD48002C2A00 /* libz.tbd in Frameworks */ = {isa = PBXBuildFile; fileRef = 279E103A267D04E600D3A349 /* libz.tbd */; };
+		279EEE8C30C5CD48002C2A00 /* libpdfio.a in Frameworks */ = {isa = PBXBuildFile; fileRef = 273440B0263D6FE200FBFD63 /* libpdfio.a */; };
+		279EEE9830C5CD4B002C2A00 /* libz.tbd in Frameworks */ = {isa = PBXBuildFile; fileRef = 279E103A267D04E600D3A349 /* libz.tbd */; };
+		279EEE9930C5CD4B002C2A00 /* libpdfio.a in Frameworks */ = {isa = PBXBuildFile; fileRef = 273440B0263D6FE200FBFD63 /* libpdfio.a */; };
+		279EEE9F30C5CD88002C2A00 /* code128.c in Sources */ = {isa = PBXBuildFile; fileRef = 27C143B630C5CC74003EFFAA /* code128.c */; };
+		279EEEA030C5CD8E002C2A00 /* image2pdf.c in Sources */ = {isa = PBXBuildFile; fileRef = 27C143B730C5CC74003EFFAA /* image2pdf.c */; };
+		279EEEA130C5CD98002C2A00 /* md2pdf.c in Sources */ = {isa = PBXBuildFile; fileRef = 27C143B830C5CC74003EFFAA /* md2pdf.c */; };
+		279EEEA230C5CD98002C2A00 /* mmd.h in Sources */ = {isa = PBXBuildFile; fileRef = 27C143B930C5CC74003EFFAA /* mmd.h */; };
+		279EEEA330C5CD98002C2A00 /* mmd.c in Sources */ = {isa = PBXBuildFile; fileRef = 27C143BA30C5CC74003EFFAA /* mmd.c */; };
+		279EEEA430C5CDA0002C2A00 /* pdf2text.c in Sources */ = {isa = PBXBuildFile; fileRef = 27C143BB30C5CC74003EFFAA /* pdf2text.c */; };
+		279EEEA530C5CDA8002C2A00 /* pdfioinfo.c in Sources */ = {isa = PBXBuildFile; fileRef = 27C143BC30C5CC74003EFFAA /* pdfioinfo.c */; };
+		279EEEA630C5CDAE002C2A00 /* pdfiomerge.c in Sources */ = {isa = PBXBuildFile; fileRef = 27C143BD30C5CC74003EFFAA /* pdfiomerge.c */; };
 		27CF90442711DFFE00E50FE4 /* pdfio-aes.c in Sources */ = {isa = PBXBuildFile; fileRef = 27CF90432711DFFE00E50FE4 /* pdfio-aes.c */; };
 		27ECBD8926419DAB0025312A /* libpdfio.a in Frameworks */ = {isa = PBXBuildFile; fileRef = 273440B0263D6FE200FBFD63 /* libpdfio.a */; };
 		27F2F0602710BE92008ECD36 /* pdfio-md5.c in Sources */ = {isa = PBXBuildFile; fileRef = 27F2F05D2710BE92008ECD36 /* pdfio-md5.c */; };
@@ -38,6 +81,104 @@
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
+		279EEE5330C5CD38002C2A00 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 273440A8263D6FE200FBFD63 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 273440AF263D6FE200FBFD63;
+			remoteInfo = pdfio;
+		};
+		279EEE6030C5CD3B002C2A00 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 273440A8263D6FE200FBFD63 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 273440AF263D6FE200FBFD63;
+			remoteInfo = pdfio;
+		};
+		279EEE6D30C5CD42002C2A00 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 273440A8263D6FE200FBFD63 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 273440AF263D6FE200FBFD63;
+			remoteInfo = pdfio;
+		};
+		279EEE7A30C5CD46002C2A00 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 273440A8263D6FE200FBFD63 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 273440AF263D6FE200FBFD63;
+			remoteInfo = pdfio;
+		};
+		279EEE8730C5CD48002C2A00 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 273440A8263D6FE200FBFD63 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 273440AF263D6FE200FBFD63;
+			remoteInfo = pdfio;
+		};
+		279EEE9430C5CD4B002C2A00 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 273440A8263D6FE200FBFD63 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 273440AF263D6FE200FBFD63;
+			remoteInfo = pdfio;
+		};
+		279EEEAB30C5CDD4002C2A00 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 273440A8263D6FE200FBFD63 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 279EEE5130C5CD38002C2A00;
+			remoteInfo = code128;
+		};
+		279EEEAD30C5CDD4002C2A00 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 273440A8263D6FE200FBFD63 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 279EEE5E30C5CD3B002C2A00;
+			remoteInfo = image2pdf;
+		};
+		279EEEAF30C5CDD4002C2A00 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 273440A8263D6FE200FBFD63 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 279EEE6B30C5CD42002C2A00;
+			remoteInfo = md2pdf;
+		};
+		279EEEB130C5CDD4002C2A00 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 273440A8263D6FE200FBFD63 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 279EEE7830C5CD46002C2A00;
+			remoteInfo = pdf2text;
+		};
+		279EEEB330C5CDD4002C2A00 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 273440A8263D6FE200FBFD63 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 273440AF263D6FE200FBFD63;
+			remoteInfo = pdfio;
+		};
+		279EEEB530C5CDD4002C2A00 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 273440A8263D6FE200FBFD63 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 279EEE8530C5CD48002C2A00;
+			remoteInfo = pdfioinfo;
+		};
+		279EEEB730C5CDD4002C2A00 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 273440A8263D6FE200FBFD63 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 279EEE9230C5CD4B002C2A00;
+			remoteInfo = pdfiomerge;
+		};
+		279EEEB930C5CDD4002C2A00 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 273440A8263D6FE200FBFD63 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 273440D1263D72AE00FBFD63;
+			remoteInfo = testpdfio;
+		};
 		27ECBD8626419DA40025312A /* PBXContainerItemProxy */ = {
 			isa = PBXContainerItemProxy;
 			containerPortal = 273440A8263D6FE200FBFD63 /* Project object */;
@@ -49,6 +190,60 @@
 
 /* Begin PBXCopyFilesBuildPhase section */
 		273440D0263D72AE00FBFD63 /* CopyFiles */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = /usr/share/man/man1/;
+			dstSubfolderSpec = 0;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 1;
+		};
+		279EEE5930C5CD38002C2A00 /* CopyFiles */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = /usr/share/man/man1/;
+			dstSubfolderSpec = 0;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 1;
+		};
+		279EEE6630C5CD3B002C2A00 /* CopyFiles */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = /usr/share/man/man1/;
+			dstSubfolderSpec = 0;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 1;
+		};
+		279EEE7330C5CD42002C2A00 /* CopyFiles */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = /usr/share/man/man1/;
+			dstSubfolderSpec = 0;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 1;
+		};
+		279EEE8030C5CD46002C2A00 /* CopyFiles */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = /usr/share/man/man1/;
+			dstSubfolderSpec = 0;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 1;
+		};
+		279EEE8D30C5CD48002C2A00 /* CopyFiles */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = /usr/share/man/man1/;
+			dstSubfolderSpec = 0;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 1;
+		};
+		279EEE9A30C5CD4B002C2A00 /* CopyFiles */ = {
 			isa = PBXCopyFilesBuildPhase;
 			buildActionMask = 2147483647;
 			dstPath = /usr/share/man/man1/;
@@ -91,6 +286,20 @@
 		2741C9A02F05872C002D93F2 /* ttf-file.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; name = "ttf-file.c"; path = "ttf/ttf-file.c"; sourceTree = "<group>"; };
 		2741C9A12F05872C002D93F2 /* ttf-private.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; name = "ttf-private.h"; path = "ttf/ttf-private.h"; sourceTree = "<group>"; };
 		279E103A267D04E600D3A349 /* libz.tbd */ = {isa = PBXFileReference; lastKnownFileType = "sourcecode.text-based-dylib-definition"; name = libz.tbd; path = usr/lib/libz.tbd; sourceTree = SDKROOT; };
+		279EEE5D30C5CD38002C2A00 /* code128 */ = {isa = PBXFileReference; explicitFileType = "compiled.mach-o.executable"; includeInIndex = 0; path = code128; sourceTree = BUILT_PRODUCTS_DIR; };
+		279EEE6A30C5CD3B002C2A00 /* image2pdf */ = {isa = PBXFileReference; explicitFileType = "compiled.mach-o.executable"; includeInIndex = 0; path = image2pdf; sourceTree = BUILT_PRODUCTS_DIR; };
+		279EEE7730C5CD42002C2A00 /* md2pdf */ = {isa = PBXFileReference; explicitFileType = "compiled.mach-o.executable"; includeInIndex = 0; path = md2pdf; sourceTree = BUILT_PRODUCTS_DIR; };
+		279EEE8430C5CD46002C2A00 /* pdf2text */ = {isa = PBXFileReference; explicitFileType = "compiled.mach-o.executable"; includeInIndex = 0; path = pdf2text; sourceTree = BUILT_PRODUCTS_DIR; };
+		279EEE9130C5CD48002C2A00 /* pdfioinfo */ = {isa = PBXFileReference; explicitFileType = "compiled.mach-o.executable"; includeInIndex = 0; path = pdfioinfo; sourceTree = BUILT_PRODUCTS_DIR; };
+		279EEE9E30C5CD4B002C2A00 /* pdfiomerge */ = {isa = PBXFileReference; explicitFileType = "compiled.mach-o.executable"; includeInIndex = 0; path = pdfiomerge; sourceTree = BUILT_PRODUCTS_DIR; };
+		27C143B630C5CC74003EFFAA /* code128.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; name = code128.c; path = examples/code128.c; sourceTree = SOURCE_ROOT; };
+		27C143B730C5CC74003EFFAA /* image2pdf.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; name = image2pdf.c; path = examples/image2pdf.c; sourceTree = SOURCE_ROOT; };
+		27C143B830C5CC74003EFFAA /* md2pdf.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; name = md2pdf.c; path = examples/md2pdf.c; sourceTree = SOURCE_ROOT; };
+		27C143B930C5CC74003EFFAA /* mmd.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; name = mmd.h; path = examples/mmd.h; sourceTree = SOURCE_ROOT; };
+		27C143BA30C5CC74003EFFAA /* mmd.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; name = mmd.c; path = examples/mmd.c; sourceTree = SOURCE_ROOT; };
+		27C143BB30C5CC74003EFFAA /* pdf2text.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; name = pdf2text.c; path = examples/pdf2text.c; sourceTree = SOURCE_ROOT; };
+		27C143BC30C5CC74003EFFAA /* pdfioinfo.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; name = pdfioinfo.c; path = examples/pdfioinfo.c; sourceTree = SOURCE_ROOT; };
+		27C143BD30C5CC74003EFFAA /* pdfiomerge.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; name = pdfiomerge.c; path = examples/pdfiomerge.c; sourceTree = SOURCE_ROOT; };
 		27CF90432711DFFE00E50FE4 /* pdfio-aes.c */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.c; path = "pdfio-aes.c"; sourceTree = "<group>"; };
 		27F2F05D2710BE92008ECD36 /* pdfio-md5.c */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.c; path = "pdfio-md5.c"; sourceTree = "<group>"; };
 		27F2F05E2710BE92008ECD36 /* pdfio-rc4.c */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.c; path = "pdfio-rc4.c"; sourceTree = "<group>"; };
@@ -116,6 +325,60 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		279EEE5630C5CD38002C2A00 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				279EEE5730C5CD38002C2A00 /* libz.tbd in Frameworks */,
+				279EEE5830C5CD38002C2A00 /* libpdfio.a in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		279EEE6330C5CD3B002C2A00 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				279EEE6430C5CD3B002C2A00 /* libz.tbd in Frameworks */,
+				279EEE6530C5CD3B002C2A00 /* libpdfio.a in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		279EEE7030C5CD42002C2A00 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				279EEE7130C5CD42002C2A00 /* libz.tbd in Frameworks */,
+				279EEE7230C5CD42002C2A00 /* libpdfio.a in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		279EEE7D30C5CD46002C2A00 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				279EEE7E30C5CD46002C2A00 /* libz.tbd in Frameworks */,
+				279EEE7F30C5CD46002C2A00 /* libpdfio.a in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		279EEE8A30C5CD48002C2A00 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				279EEE8B30C5CD48002C2A00 /* libz.tbd in Frameworks */,
+				279EEE8C30C5CD48002C2A00 /* libpdfio.a in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		279EEE9730C5CD4B002C2A00 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				279EEE9830C5CD4B002C2A00 /* libz.tbd in Frameworks */,
+				279EEE9930C5CD4B002C2A00 /* libpdfio.a in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
@@ -123,6 +386,7 @@
 			isa = PBXGroup;
 			children = (
 				273440D9263D72EF00FBFD63 /* Documentation */,
+				27C143BE30C5CC79003EFFAA /* Examples */,
 				279E1037267D045200D3A349 /* Headers */,
 				279E1038267D045C00D3A349 /* Library */,
 				279E1039267D046300D3A349 /* Tests */,
@@ -136,6 +400,12 @@
 			children = (
 				273440B0263D6FE200FBFD63 /* libpdfio.a */,
 				273440D2263D72AE00FBFD63 /* testpdfio */,
+				279EEE5D30C5CD38002C2A00 /* code128 */,
+				279EEE6A30C5CD3B002C2A00 /* image2pdf */,
+				279EEE7730C5CD42002C2A00 /* md2pdf */,
+				279EEE8430C5CD46002C2A00 /* pdf2text */,
+				279EEE9130C5CD48002C2A00 /* pdfioinfo */,
+				279EEE9E30C5CD4B002C2A00 /* pdfiomerge */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -202,6 +472,21 @@
 			name = Tests;
 			sourceTree = "<group>";
 		};
+		27C143BE30C5CC79003EFFAA /* Examples */ = {
+			isa = PBXGroup;
+			children = (
+				27C143B630C5CC74003EFFAA /* code128.c */,
+				27C143B730C5CC74003EFFAA /* image2pdf.c */,
+				27C143B830C5CC74003EFFAA /* md2pdf.c */,
+				27C143B930C5CC74003EFFAA /* mmd.h */,
+				27C143BA30C5CC74003EFFAA /* mmd.c */,
+				27C143BB30C5CC74003EFFAA /* pdf2text.c */,
+				27C143BC30C5CC74003EFFAA /* pdfioinfo.c */,
+				27C143BD30C5CC74003EFFAA /* pdfiomerge.c */,
+			);
+			name = Examples;
+			sourceTree = "<group>";
+		};
 		27ECBD8826419DAB0025312A /* Frameworks */ = {
 			isa = PBXGroup;
 			children = (
@@ -264,6 +549,114 @@
 			productReference = 273440D2263D72AE00FBFD63 /* testpdfio */;
 			productType = "com.apple.product-type.tool";
 		};
+		279EEE5130C5CD38002C2A00 /* code128 */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 279EEE5A30C5CD38002C2A00 /* Build configuration list for PBXNativeTarget "code128" */;
+			buildPhases = (
+				279EEE5430C5CD38002C2A00 /* Sources */,
+				279EEE5630C5CD38002C2A00 /* Frameworks */,
+				279EEE5930C5CD38002C2A00 /* CopyFiles */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				279EEE5230C5CD38002C2A00 /* PBXTargetDependency */,
+			);
+			name = code128;
+			productName = testpdfio;
+			productReference = 279EEE5D30C5CD38002C2A00 /* code128 */;
+			productType = "com.apple.product-type.tool";
+		};
+		279EEE5E30C5CD3B002C2A00 /* image2pdf */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 279EEE6730C5CD3B002C2A00 /* Build configuration list for PBXNativeTarget "image2pdf" */;
+			buildPhases = (
+				279EEE6130C5CD3B002C2A00 /* Sources */,
+				279EEE6330C5CD3B002C2A00 /* Frameworks */,
+				279EEE6630C5CD3B002C2A00 /* CopyFiles */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				279EEE5F30C5CD3B002C2A00 /* PBXTargetDependency */,
+			);
+			name = image2pdf;
+			productName = testpdfio;
+			productReference = 279EEE6A30C5CD3B002C2A00 /* image2pdf */;
+			productType = "com.apple.product-type.tool";
+		};
+		279EEE6B30C5CD42002C2A00 /* md2pdf */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 279EEE7430C5CD42002C2A00 /* Build configuration list for PBXNativeTarget "md2pdf" */;
+			buildPhases = (
+				279EEE6E30C5CD42002C2A00 /* Sources */,
+				279EEE7030C5CD42002C2A00 /* Frameworks */,
+				279EEE7330C5CD42002C2A00 /* CopyFiles */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				279EEE6C30C5CD42002C2A00 /* PBXTargetDependency */,
+			);
+			name = md2pdf;
+			productName = testpdfio;
+			productReference = 279EEE7730C5CD42002C2A00 /* md2pdf */;
+			productType = "com.apple.product-type.tool";
+		};
+		279EEE7830C5CD46002C2A00 /* pdf2text */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 279EEE8130C5CD46002C2A00 /* Build configuration list for PBXNativeTarget "pdf2text" */;
+			buildPhases = (
+				279EEE7B30C5CD46002C2A00 /* Sources */,
+				279EEE7D30C5CD46002C2A00 /* Frameworks */,
+				279EEE8030C5CD46002C2A00 /* CopyFiles */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				279EEE7930C5CD46002C2A00 /* PBXTargetDependency */,
+			);
+			name = pdf2text;
+			productName = testpdfio;
+			productReference = 279EEE8430C5CD46002C2A00 /* pdf2text */;
+			productType = "com.apple.product-type.tool";
+		};
+		279EEE8530C5CD48002C2A00 /* pdfioinfo */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 279EEE8E30C5CD48002C2A00 /* Build configuration list for PBXNativeTarget "pdfioinfo" */;
+			buildPhases = (
+				279EEE8830C5CD48002C2A00 /* Sources */,
+				279EEE8A30C5CD48002C2A00 /* Frameworks */,
+				279EEE8D30C5CD48002C2A00 /* CopyFiles */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				279EEE8630C5CD48002C2A00 /* PBXTargetDependency */,
+			);
+			name = pdfioinfo;
+			productName = testpdfio;
+			productReference = 279EEE9130C5CD48002C2A00 /* pdfioinfo */;
+			productType = "com.apple.product-type.tool";
+		};
+		279EEE9230C5CD4B002C2A00 /* pdfiomerge */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 279EEE9B30C5CD4B002C2A00 /* Build configuration list for PBXNativeTarget "pdfiomerge" */;
+			buildPhases = (
+				279EEE9530C5CD4B002C2A00 /* Sources */,
+				279EEE9730C5CD4B002C2A00 /* Frameworks */,
+				279EEE9A30C5CD4B002C2A00 /* CopyFiles */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				279EEE9330C5CD4B002C2A00 /* PBXTargetDependency */,
+			);
+			name = pdfiomerge;
+			productName = testpdfio;
+			productReference = 279EEE9E30C5CD4B002C2A00 /* pdfiomerge */;
+			productType = "com.apple.product-type.tool";
+		};
 /* End PBXNativeTarget section */
 
 /* Begin PBXProject section */
@@ -278,6 +671,9 @@
 					};
 					273440D1263D72AE00FBFD63 = {
 						CreatedOnToolsVersion = 12.5;
+					};
+					279EEEA730C5CDC6002C2A00 = {
+						CreatedOnToolsVersion = 27.0;
 					};
 				};
 			};
@@ -294,7 +690,14 @@
 			projectDirPath = "";
 			projectRoot = "";
 			targets = (
+				279EEEA730C5CDC6002C2A00 /* All */,
 				273440AF263D6FE200FBFD63 /* pdfio */,
+				279EEE5130C5CD38002C2A00 /* code128 */,
+				279EEE5E30C5CD3B002C2A00 /* image2pdf */,
+				279EEE6B30C5CD42002C2A00 /* md2pdf */,
+				279EEE7830C5CD46002C2A00 /* pdf2text */,
+				279EEE8530C5CD48002C2A00 /* pdfioinfo */,
+				279EEE9230C5CD4B002C2A00 /* pdfiomerge */,
 				273440D1263D72AE00FBFD63 /* testpdfio */,
 			);
 		};
@@ -335,9 +738,129 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		279EEE5430C5CD38002C2A00 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				279EEE9F30C5CD88002C2A00 /* code128.c in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		279EEE6130C5CD3B002C2A00 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				279EEEA030C5CD8E002C2A00 /* image2pdf.c in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		279EEE6E30C5CD42002C2A00 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				279EEEA130C5CD98002C2A00 /* md2pdf.c in Sources */,
+				279EEEA230C5CD98002C2A00 /* mmd.h in Sources */,
+				279EEEA330C5CD98002C2A00 /* mmd.c in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		279EEE7B30C5CD46002C2A00 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				279EEEA430C5CDA0002C2A00 /* pdf2text.c in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		279EEE8830C5CD48002C2A00 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				279EEEA530C5CDA8002C2A00 /* pdfioinfo.c in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		279EEE9530C5CD4B002C2A00 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				279EEEA630C5CDAE002C2A00 /* pdfiomerge.c in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXSourcesBuildPhase section */
 
 /* Begin PBXTargetDependency section */
+		279EEE5230C5CD38002C2A00 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 273440AF263D6FE200FBFD63 /* pdfio */;
+			targetProxy = 279EEE5330C5CD38002C2A00 /* PBXContainerItemProxy */;
+		};
+		279EEE5F30C5CD3B002C2A00 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 273440AF263D6FE200FBFD63 /* pdfio */;
+			targetProxy = 279EEE6030C5CD3B002C2A00 /* PBXContainerItemProxy */;
+		};
+		279EEE6C30C5CD42002C2A00 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 273440AF263D6FE200FBFD63 /* pdfio */;
+			targetProxy = 279EEE6D30C5CD42002C2A00 /* PBXContainerItemProxy */;
+		};
+		279EEE7930C5CD46002C2A00 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 273440AF263D6FE200FBFD63 /* pdfio */;
+			targetProxy = 279EEE7A30C5CD46002C2A00 /* PBXContainerItemProxy */;
+		};
+		279EEE8630C5CD48002C2A00 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 273440AF263D6FE200FBFD63 /* pdfio */;
+			targetProxy = 279EEE8730C5CD48002C2A00 /* PBXContainerItemProxy */;
+		};
+		279EEE9330C5CD4B002C2A00 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 273440AF263D6FE200FBFD63 /* pdfio */;
+			targetProxy = 279EEE9430C5CD4B002C2A00 /* PBXContainerItemProxy */;
+		};
+		279EEEAC30C5CDD4002C2A00 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 279EEE5130C5CD38002C2A00 /* code128 */;
+			targetProxy = 279EEEAB30C5CDD4002C2A00 /* PBXContainerItemProxy */;
+		};
+		279EEEAE30C5CDD4002C2A00 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 279EEE5E30C5CD3B002C2A00 /* image2pdf */;
+			targetProxy = 279EEEAD30C5CDD4002C2A00 /* PBXContainerItemProxy */;
+		};
+		279EEEB030C5CDD4002C2A00 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 279EEE6B30C5CD42002C2A00 /* md2pdf */;
+			targetProxy = 279EEEAF30C5CDD4002C2A00 /* PBXContainerItemProxy */;
+		};
+		279EEEB230C5CDD4002C2A00 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 279EEE7830C5CD46002C2A00 /* pdf2text */;
+			targetProxy = 279EEEB130C5CDD4002C2A00 /* PBXContainerItemProxy */;
+		};
+		279EEEB430C5CDD4002C2A00 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 273440AF263D6FE200FBFD63 /* pdfio */;
+			targetProxy = 279EEEB330C5CDD4002C2A00 /* PBXContainerItemProxy */;
+		};
+		279EEEB630C5CDD4002C2A00 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 279EEE8530C5CD48002C2A00 /* pdfioinfo */;
+			targetProxy = 279EEEB530C5CDD4002C2A00 /* PBXContainerItemProxy */;
+		};
+		279EEEB830C5CDD4002C2A00 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 279EEE9230C5CD4B002C2A00 /* pdfiomerge */;
+			targetProxy = 279EEEB730C5CDD4002C2A00 /* PBXContainerItemProxy */;
+		};
+		279EEEBA30C5CDD4002C2A00 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 273440D1263D72AE00FBFD63 /* testpdfio */;
+			targetProxy = 279EEEB930C5CDD4002C2A00 /* PBXContainerItemProxy */;
+		};
 		27ECBD8726419DA40025312A /* PBXTargetDependency */ = {
 			isa = PBXTargetDependency;
 			target = 273440AF263D6FE200FBFD63 /* pdfio */;
@@ -598,6 +1121,276 @@
 			};
 			name = Release;
 		};
+		279EEE5B30C5CD38002C2A00 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_IDENTITY = "-";
+				CODE_SIGN_STYLE = Automatic;
+				DEAD_CODE_STRIPPING = YES;
+				DEVELOPMENT_TEAM = "";
+				ENABLE_HARDENED_RUNTIME = YES;
+				GCC_DYNAMIC_NO_PIC = NO;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				HEADER_SEARCH_PATHS = (
+					.,
+					/usr/local/include,
+					/opt/local/include,
+					/opt/homebrew/include,
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = org.msweet.testpdfio;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				PROVISIONING_PROFILE_SPECIFIER = "";
+			};
+			name = Debug;
+		};
+		279EEE5C30C5CD38002C2A00 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_IDENTITY = "-";
+				CODE_SIGN_STYLE = Automatic;
+				DEAD_CODE_STRIPPING = YES;
+				DEVELOPMENT_TEAM = "";
+				ENABLE_HARDENED_RUNTIME = YES;
+				HEADER_SEARCH_PATHS = (
+					.,
+					/usr/local/include,
+					/opt/local/include,
+					/opt/homebrew/include,
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = org.msweet.testpdfio;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				PROVISIONING_PROFILE_SPECIFIER = "";
+			};
+			name = Release;
+		};
+		279EEE6830C5CD3B002C2A00 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_IDENTITY = "-";
+				CODE_SIGN_STYLE = Automatic;
+				DEAD_CODE_STRIPPING = YES;
+				DEVELOPMENT_TEAM = "";
+				ENABLE_HARDENED_RUNTIME = YES;
+				GCC_DYNAMIC_NO_PIC = NO;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				HEADER_SEARCH_PATHS = (
+					.,
+					/usr/local/include,
+					/opt/local/include,
+					/opt/homebrew/include,
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = org.msweet.testpdfio;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				PROVISIONING_PROFILE_SPECIFIER = "";
+			};
+			name = Debug;
+		};
+		279EEE6930C5CD3B002C2A00 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_IDENTITY = "-";
+				CODE_SIGN_STYLE = Automatic;
+				DEAD_CODE_STRIPPING = YES;
+				DEVELOPMENT_TEAM = "";
+				ENABLE_HARDENED_RUNTIME = YES;
+				HEADER_SEARCH_PATHS = (
+					.,
+					/usr/local/include,
+					/opt/local/include,
+					/opt/homebrew/include,
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = org.msweet.testpdfio;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				PROVISIONING_PROFILE_SPECIFIER = "";
+			};
+			name = Release;
+		};
+		279EEE7530C5CD42002C2A00 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_IDENTITY = "-";
+				CODE_SIGN_STYLE = Automatic;
+				DEAD_CODE_STRIPPING = YES;
+				DEVELOPMENT_TEAM = "";
+				ENABLE_HARDENED_RUNTIME = YES;
+				GCC_DYNAMIC_NO_PIC = NO;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				HEADER_SEARCH_PATHS = (
+					.,
+					/usr/local/include,
+					/opt/local/include,
+					/opt/homebrew/include,
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = org.msweet.testpdfio;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				PROVISIONING_PROFILE_SPECIFIER = "";
+			};
+			name = Debug;
+		};
+		279EEE7630C5CD42002C2A00 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_IDENTITY = "-";
+				CODE_SIGN_STYLE = Automatic;
+				DEAD_CODE_STRIPPING = YES;
+				DEVELOPMENT_TEAM = "";
+				ENABLE_HARDENED_RUNTIME = YES;
+				HEADER_SEARCH_PATHS = (
+					.,
+					/usr/local/include,
+					/opt/local/include,
+					/opt/homebrew/include,
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = org.msweet.testpdfio;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				PROVISIONING_PROFILE_SPECIFIER = "";
+			};
+			name = Release;
+		};
+		279EEE8230C5CD46002C2A00 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_IDENTITY = "-";
+				CODE_SIGN_STYLE = Automatic;
+				DEAD_CODE_STRIPPING = YES;
+				DEVELOPMENT_TEAM = "";
+				ENABLE_HARDENED_RUNTIME = YES;
+				GCC_DYNAMIC_NO_PIC = NO;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				HEADER_SEARCH_PATHS = (
+					.,
+					/usr/local/include,
+					/opt/local/include,
+					/opt/homebrew/include,
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = org.msweet.testpdfio;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				PROVISIONING_PROFILE_SPECIFIER = "";
+			};
+			name = Debug;
+		};
+		279EEE8330C5CD46002C2A00 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_IDENTITY = "-";
+				CODE_SIGN_STYLE = Automatic;
+				DEAD_CODE_STRIPPING = YES;
+				DEVELOPMENT_TEAM = "";
+				ENABLE_HARDENED_RUNTIME = YES;
+				HEADER_SEARCH_PATHS = (
+					.,
+					/usr/local/include,
+					/opt/local/include,
+					/opt/homebrew/include,
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = org.msweet.testpdfio;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				PROVISIONING_PROFILE_SPECIFIER = "";
+			};
+			name = Release;
+		};
+		279EEE8F30C5CD48002C2A00 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_IDENTITY = "-";
+				CODE_SIGN_STYLE = Automatic;
+				DEAD_CODE_STRIPPING = YES;
+				DEVELOPMENT_TEAM = "";
+				ENABLE_HARDENED_RUNTIME = YES;
+				GCC_DYNAMIC_NO_PIC = NO;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				HEADER_SEARCH_PATHS = (
+					.,
+					/usr/local/include,
+					/opt/local/include,
+					/opt/homebrew/include,
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = org.msweet.testpdfio;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				PROVISIONING_PROFILE_SPECIFIER = "";
+			};
+			name = Debug;
+		};
+		279EEE9030C5CD48002C2A00 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_IDENTITY = "-";
+				CODE_SIGN_STYLE = Automatic;
+				DEAD_CODE_STRIPPING = YES;
+				DEVELOPMENT_TEAM = "";
+				ENABLE_HARDENED_RUNTIME = YES;
+				HEADER_SEARCH_PATHS = (
+					.,
+					/usr/local/include,
+					/opt/local/include,
+					/opt/homebrew/include,
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = org.msweet.testpdfio;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				PROVISIONING_PROFILE_SPECIFIER = "";
+			};
+			name = Release;
+		};
+		279EEE9C30C5CD4B002C2A00 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_IDENTITY = "-";
+				CODE_SIGN_STYLE = Automatic;
+				DEAD_CODE_STRIPPING = YES;
+				DEVELOPMENT_TEAM = "";
+				ENABLE_HARDENED_RUNTIME = YES;
+				GCC_DYNAMIC_NO_PIC = NO;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				HEADER_SEARCH_PATHS = (
+					.,
+					/usr/local/include,
+					/opt/local/include,
+					/opt/homebrew/include,
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = org.msweet.testpdfio;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				PROVISIONING_PROFILE_SPECIFIER = "";
+			};
+			name = Debug;
+		};
+		279EEE9D30C5CD4B002C2A00 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_IDENTITY = "-";
+				CODE_SIGN_STYLE = Automatic;
+				DEAD_CODE_STRIPPING = YES;
+				DEVELOPMENT_TEAM = "";
+				ENABLE_HARDENED_RUNTIME = YES;
+				HEADER_SEARCH_PATHS = (
+					.,
+					/usr/local/include,
+					/opt/local/include,
+					/opt/homebrew/include,
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = org.msweet.testpdfio;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				PROVISIONING_PROFILE_SPECIFIER = "";
+			};
+			name = Release;
+		};
+		279EEEA930C5CDC6002C2A00 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				DEVELOPMENT_TEAM = RU58A2256H;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+			};
+			name = Debug;
+		};
+		279EEEAA30C5CDC6002C2A00 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				DEVELOPMENT_TEAM = RU58A2256H;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+			};
+			name = Release;
+		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
@@ -624,6 +1417,69 @@
 			buildConfigurations = (
 				273440D5263D72AE00FBFD63 /* Debug */,
 				273440D6263D72AE00FBFD63 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		279EEE5A30C5CD38002C2A00 /* Build configuration list for PBXNativeTarget "code128" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				279EEE5B30C5CD38002C2A00 /* Debug */,
+				279EEE5C30C5CD38002C2A00 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		279EEE6730C5CD3B002C2A00 /* Build configuration list for PBXNativeTarget "image2pdf" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				279EEE6830C5CD3B002C2A00 /* Debug */,
+				279EEE6930C5CD3B002C2A00 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		279EEE7430C5CD42002C2A00 /* Build configuration list for PBXNativeTarget "md2pdf" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				279EEE7530C5CD42002C2A00 /* Debug */,
+				279EEE7630C5CD42002C2A00 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		279EEE8130C5CD46002C2A00 /* Build configuration list for PBXNativeTarget "pdf2text" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				279EEE8230C5CD46002C2A00 /* Debug */,
+				279EEE8330C5CD46002C2A00 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		279EEE8E30C5CD48002C2A00 /* Build configuration list for PBXNativeTarget "pdfioinfo" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				279EEE8F30C5CD48002C2A00 /* Debug */,
+				279EEE9030C5CD48002C2A00 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		279EEE9B30C5CD4B002C2A00 /* Build configuration list for PBXNativeTarget "pdfiomerge" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				279EEE9C30C5CD4B002C2A00 /* Debug */,
+				279EEE9D30C5CD4B002C2A00 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		279EEEA830C5CDC6002C2A00 /* Build configuration list for PBXAggregateTarget "All" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				279EEEA930C5CDC6002C2A00 /* Debug */,
+				279EEEAA30C5CDC6002C2A00 /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;

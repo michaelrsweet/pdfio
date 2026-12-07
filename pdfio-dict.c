@@ -524,6 +524,7 @@ pdfioDictGetString(pdfio_dict_t *dict,	// I - Dictionary
                    const char   *key)	// I - Key
 {
   _pdfio_value_t *value = _pdfioDictGetValue(dict, key);
+					// Key value
 
 
   PDFIO_DEBUG("pdfioDictGetString(dict=%p, key=\"%s\")\n", (void *)dict, key);
@@ -534,43 +535,53 @@ pdfioDictGetString(pdfio_dict_t *dict,	// I - Dictionary
     PDFIO_DEBUG("pdfioDictGetString: Returning \"%s\".\n", value->value.string);
     return (value->value.string);
   }
-  else if (value && value->type == PDFIO_VALTYPE_BINARY && value->value.binary.datalen == 0)
+  else if (value && value->type == PDFIO_VALTYPE_BINARY)
   {
-    PDFIO_DEBUG("pdfioDictGetString: Returning \"\".\n");
-    return ("");
+    PDFIO_DEBUG("pdfioDictGetString: Returning text version of binary string.\n");
+    return (pdfioDictGetText(dict, key));
   }
-  else if (value && value->type == PDFIO_VALTYPE_BINARY && value->value.binary.datalen > 3 && value->value.binary.datalen < 4096)
+
+  PDFIO_DEBUG("pdfioDictGetString: Returning NULL.\n");
+  return (NULL);
+}
+
+
+//
+// 'pdfioDictGetText()' - Get a key text value from a dictionary.
+//
+// This function looks up the key in a dictionary and returns the UTF-8
+// representation of a literal or hex (binary) string value.
+//
+// @since PDFio 1.7@
+//
+
+const char *				// O - Value
+pdfioDictGetText(pdfio_dict_t *dict,	// I - Dictionary
+                 const char   *key)	// I - Key
+{
+  _pdfio_value_t *value = _pdfioDictGetValue(dict, key);
+					// Key value
+  const char	*text = NULL;		// Text value
+
+
+  PDFIO_DEBUG("pdfioDictGetText(dict=%p, key=\"%s\")\n", (void *)dict, key);
+  PDFIO_DEBUG("pdfioDictGetText: value=%p(type=%d)\n", (void *)value, value ? value->type : 0);
+
+  if (value && value->type == PDFIO_VALTYPE_BINARY)
   {
-    // Convert binary string to regular string...
-    char	temp[4096];		// Temporary UTF-8 string
-
-    if (!(value->value.binary.datalen & 1) && (!memcmp(value->value.binary.data, "\376\377", 2) || !memcmp(value->value.binary.data, "\377\376", 2)))
-    {
-      // Copy UTF-16...
-      PDFIO_DEBUG("pdfioDictGetString: Converting UTF-16 to UTF-8 string.\n");
-
-      _pdfio_utf16cpy(temp, value->value.binary.data, value->value.binary.datalen, sizeof(temp));
-    }
+    if (value->value.binary.datalen == 0)
+      text = "";
     else
-    {
-      // Copy as-is...
-      memcpy(temp, value->value.binary.data, value->value.binary.datalen);
-      temp[value->value.binary.datalen] = '\0';
-    }
-
-    free(value->value.binary.data);
-    value->type         = PDFIO_VALTYPE_STRING;
-    value->value.string = pdfioStringCreate(dict->pdf, temp);
-
-    PDFIO_DEBUG("pdfioDictGetString: Returning \"%s\".\n", value->value.string);
-
-    return (value->value.string);
+      text = _pdfioStringConvert(dict->pdf, value);
   }
-  else
+  else if (value && value->type == PDFIO_VALTYPE_STRING)
   {
-    PDFIO_DEBUG("pdfioDictGetString: Returning NULL.\n");
-    return (NULL);
+    text = _pdfioStringConvert(dict->pdf, value);
   }
+
+  PDFIO_DEBUG("pdfioDictGetText: Returning \"%s\".\n", text);
+
+  return (text);
 }
 
 
@@ -1043,6 +1054,185 @@ pdfioDictSetStringf(
   va_end(ap);
 
   return (pdfioDictSetString(dict, key, pdfioStringCreate(dict->pdf, buffer)));
+}
+
+
+//
+// 'pdfioDictSetText()' - Set a key text string in a dictionary.
+//
+// This function sets a UTF-8 text string in a dictionary.  The string is stored
+// as a literal or hex/binary string as necessary for the PDF version being used.
+//
+// @since PDFio 1.7@
+//
+
+bool					// O - `true` on success, `false` on failure
+pdfioDictSetText(pdfio_dict_t *dict,	// I - Dictionary
+                 const char   *key,	// I - Key
+                 const char   *value)	// I - UTF-8 text value
+{
+  _pdfio_value_t temp;			// New value
+  const char	*vptr;			// Pointer into value
+  char		*buffer,		// String buffer
+		*bufptr,		// Pointer into string buffer
+		*bufend;		// End of string buffer
+
+
+  // Range check input...
+  if (!dict || !key || !value)
+    return (false);
+
+  // See if the value only contains US ASCII characters...
+  for (vptr = value; *vptr; vptr ++)
+  {
+    if (*vptr & 0x80)
+      break;
+  }
+
+  if (*vptr)
+  {
+    // UTF-8 string...
+    size_t	vlen = strlen(value);	// Length of string
+
+    if (vlen > (PDFIO_MAX_STRING - 4))
+      return (false);
+
+    if ((buffer = _pdfioStringAllocBuffer(dict->pdf, /*bptr*/NULL)) == NULL)
+      return (false);
+
+    if (dict->pdf->version[0] > '1')
+    {
+      // Use a UTF-8 literal stream with a BOM
+      memcpy(buffer, "\357\273\277", 3);
+      memcpy(buffer + 3, value, vlen + 1);
+
+      temp.type         = PDFIO_VALTYPE_STRING;
+      temp.value.string = pdfioStringCreate(dict->pdf, value);
+    }
+    else
+    {
+      // Use a hex/binary string with UTF-16BE
+      bufptr    = buffer;
+      bufend    = buffer + PDFIO_MAX_STRING;
+      *bufptr++ = 0xfe;
+      *bufptr++ = 0xfd;
+
+      while (*value)
+      {
+        int ch;				// Current character
+
+	if ((ch = *value++) & 0x80)
+	{
+	  // UTF-8 character
+	  if ((ch & 0xe0) == 0xc0 && (*value & 0xc0) == 0x80)
+	  {
+	    // 2-byte UTF-8 character
+	    ch = ((ch & 0x1f) << 6) | (*value++ & 0x3f);
+	  }
+	  else if ((ch & 0xf0) == 0xe0 && (value[0] & 0xc0) == 0x80 && (value[1] & 0xc0) == 0x80)
+	  {
+	    // 3-byte UTF-8 character
+	    ch = ((ch & 0x0f) << 12) | ((value[0] & 0x3f) << 6) | (value[1] & 0x3f);
+	    value += 2;
+	  }
+	  else if ((ch & 0xf8) == 0xf0 && (value[0] & 0xc0) == 0x80 && (value[1] & 0xc0) == 0x80 && (value[2] & 0xc0) == 0x80)
+	  {
+	    // 4-byte UTF-8 character
+	    ch = ((ch & 0x07) << 18) | ((value[0] & 0x3f) << 12) | ((value[1] & 0x3f) << 6) | (value[2] & 0x3f);
+	    value += 3;
+	  }
+	  else
+	  {
+	    goto error;
+	  }
+	}
+
+	if (ch >= 0x10000)
+	{
+	  // Extended UTF-16
+	  int	lch;			// Lower bits
+
+	  if ((bufptr + 3) > bufend)
+	    goto error;
+
+	  ch -= 0x10000;
+	  lch = 0xdc00 | (ch & 0x3ff);
+	  ch  = 0xd800 | (ch >> 10);
+
+	  *bufptr++ = (char)(ch >> 8);
+	  *bufptr++ = (char)(ch & 255);
+	  *bufptr++ = (char)(lch >> 8);
+	  *bufptr++ = (char)(lch & 255);
+	}
+	else
+	{
+	  // Base plane...
+	  *bufptr++ = (char)(ch >> 8);
+	  *bufptr++ = (char)(ch & 255);
+	}
+      }
+
+      // Allocate data value...
+      temp.type                 = PDFIO_VALTYPE_BINARY;
+      temp.value.binary.datalen = (size_t)(bufptr - buffer);
+
+      if ((temp.value.binary.data = (unsigned char *)malloc(temp.value.binary.datalen)) == NULL)
+        goto error;
+
+      memcpy(temp.value.binary.data, buffer, temp.value.binary.datalen);
+    }
+
+    _pdfioStringFreeBuffer(dict->pdf, buffer);
+  }
+  else
+  {
+    // US ASCII literal string...
+    temp.type         = PDFIO_VALTYPE_STRING;
+    temp.value.string = value;
+  }
+
+  // Set the key/value pair...
+  return (_pdfioDictSetValue(dict, key, &temp));
+
+  // If we get here we had an error...
+  error:
+
+  _pdfioStringFreeBuffer(dict->pdf, buffer);
+  return (false);
+}
+
+
+//
+// 'pdfioDictSetTextf()' - Set a key formatted text string in a dictionary.
+//
+// This function sets a UTF-8 formatted text string in a dictionary.  The string
+// is stored as a literal or hex/binary string as necessary for the PDF version
+// being used.
+//
+// @since PDFio 1.7@
+//
+
+bool					// O - `true` on success, `false` on failure
+pdfioDictSetTextf(
+    pdfio_dict_t *dict,			// I - Dictionary
+    const char   *key,			// I - Key
+    const char   *format,		// I - UTF-8 `printf`-style format string
+    ...)				// I - Additional arguments as needed
+{
+  char		buffer[8192];		// String buffer
+  va_list	ap;			// Argument list
+
+
+  // Range check input...
+  if (!dict || !key || !format)
+    return (false);
+
+  // Set the key/value pair...
+  va_start(ap, format);
+  vsnprintf(buffer, sizeof(buffer), format, ap);
+  va_end(ap);
+
+  return (pdfioDictSetText(dict, key, pdfioStringCreate(dict->pdf, buffer)));
 }
 
 

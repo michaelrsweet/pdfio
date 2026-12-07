@@ -16,6 +16,8 @@ v1.7.0 - YYYY-MM-DD
   (Issue #150)
 - Added `pdfioFileCreateFontObjFromSystem` function to create font objects
   from system fonts (Issue #173, Issue #176)
+- Added UTF-8 text string APIs and updated PDF file metadata APIs to get/set
+  UTF-8 strings (Issue #188)
 - Fixed a buffer overflow in the (still not enabled) AES-256 code.
 
 
