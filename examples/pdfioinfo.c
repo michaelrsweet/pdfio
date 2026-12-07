@@ -41,7 +41,6 @@ main(int  argc,				// I - Number of command-line arguments
   size_t	num_pages;		// PDF number of pages
   bool		has_acroform;		// Does the file have an AcroForm?
   pdfio_obj_t	*page;			// Object
-  pdfio_dict_t	*page_dict;		// Object dictionary
   size_t	cur,			// Current page index
 		prev;			// Previous page index
   pdfio_rect_t	cur_box,		// Current MediaBox

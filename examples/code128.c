@@ -40,25 +40,25 @@ make_code128(char       *dst,		// I - Destination buffer
 		"@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\\]^_"
 		"`abcdefghijklmnopqrstuvwxyz{|}~\303"
 		"\304\305\306\307\310\311\312";
-  static const char code128_fnc_3 = '\304';
+//  static const char code128_fnc_3 = '\304';
 					// FNC 3
-  static const char code128_fnc_2 = '\305';
+//  static const char code128_fnc_2 = '\305';
 					// FNC 2
-  static const char code128_shift_b = '\306';
+//  static const char code128_shift_b = '\306';
 					// Shift B (for lowercase)
-  static const char code128_code_c = '\307';
+//  static const char code128_code_c = '\307';
 					// Code C
-  static const char code128_code_b = '\310';
+//  static const char code128_code_b = '\310';
 					// Code B
-  static const char code128_fnc_4 = '\311';
+//  static const char code128_fnc_4 = '\311';
 					// FNC 4
-  static const char code128_fnc_1 = '\312';
+//  static const char code128_fnc_1 = '\312';
 					// FNC 1
-  static const char code128_start_code_a = '\313';
+//  static const char code128_start_code_a = '\313';
 					// Start code A
   static const char code128_start_code_b = '\314';
 					// Start code B
-  static const char code128_start_code_c = '\315';
+//  static const char code128_start_code_c = '\315';
 					// Start code C
   static const char code128_stop = '\316';
 					// Stop pattern

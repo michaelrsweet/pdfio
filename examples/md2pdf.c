@@ -1142,19 +1142,18 @@ format_table(docdata_t *dd,		// I - Document data
     cols[col].width = cols[col].max_width;
   }
 
-  format_width = right - left - 2.0 * TABLE_PADDING * num_cols;
+  format_width = right - left - 2.0 * TABLE_PADDING * (double)num_cols;
 
   if (table_width > format_width)
   {
     // Content too wide, try scaling the widths...
     double	avg_width,		// Average column width
 		base_width,		// Base width
-		remaining_width,	// Remaining width
-		scale_width;		// Width for scaling
+		remaining_width;	// Remaining width
     size_t	num_remaining_cols = 0;	// Number of remaining columns
 
     // First mark any columns that are narrower than the average width...
-    avg_width = format_width / num_cols;
+    avg_width = format_width / (double)num_cols;
 
     for (col = 0, base_width = 0.0, remaining_width = 0.0; col < num_cols; col ++)
     {
@@ -1232,7 +1231,7 @@ make_target_name(char       *dst,	// I - Destination buffer
   while (*src && dstptr < dstend)
   {
     if (isalnum(*src) || *src == '.' || *src == '-')
-      *dstptr++ = tolower(*src);
+      *dstptr++ = (char)tolower(*src);
     else if (*src == ' ')
       *dstptr++ = '-';
 
@@ -1899,7 +1898,10 @@ write_toc(docdata_t *dd)		// I - Document data
 
     // First, last, and count...
     for (level = 0; level < t->level; level ++)
-      levels[level]->count ++;
+    {
+      if (levels[level])
+	levels[level]->count ++;
+    }
 
     levels[t->level] = t;
 
@@ -1911,8 +1913,11 @@ write_toc(docdata_t *dd)		// I - Document data
       // Close out all levels...
       for (level = t->level; level > 0; level --)
       {
-        pdfioDictSetObj(levels[level - 1]->dict, "Last", levels[level]->obj);
-	levels[level] = NULL;
+        if (levels[level] && levels[level - 1])
+        {
+	  pdfioDictSetObj(levels[level - 1]->dict, "Last", levels[level]->obj);
+	  levels[level] = NULL;
+	}
       }
     }
     else if (t->level > t[1].level)
@@ -1920,8 +1925,11 @@ write_toc(docdata_t *dd)		// I - Document data
       // Close out N levels...
       for (level = t->level; level > t[1].level; level --)
       {
-        pdfioDictSetObj(levels[level - 1]->dict, "Last", levels[level]->obj);
-	levels[level] = NULL;
+        if (levels[level] && levels[level - 1])
+        {
+	  pdfioDictSetObj(levels[level - 1]->dict, "Last", levels[level]->obj);
+	  levels[level] = NULL;
+	}
       }
     }
   }
@@ -1931,7 +1939,7 @@ write_toc(docdata_t *dd)		// I - Document data
   obj  = pdfioFileCreateObj(dd->pdf, dict);
 
   pdfioDictSetName(dict, "Type", "Outline");
-  pdfioDictSetNumber(dict, "Count", dd->num_toc);
+  pdfioDictSetNumber(dict, "Count", (double)dd->num_toc);
   pdfioDictSetObj(dict, "First", dd->toc[0].obj);
 
   // Close the objects for the entries...

@@ -1260,9 +1260,9 @@ load_encoding(
 
   // Initialize the encoding to be the "standard" WinAnsi...
   for (i = 0; i < 128; i ++)
-    encoding[i] = i;
+    encoding[i] = (int)i;
   for (i = 160; i < 256; i ++)
-    encoding[i] = i;
+    encoding[i] = (int)i;
   memcpy(encoding + 128, win_ansi, sizeof(win_ansi));
 
   // Find the named font...
@@ -1306,7 +1306,7 @@ load_encoding(
     // Apply differences
     size_t	count = pdfioArrayGetSize(differences);
 					// Number of differences
-    const char	*name;			// Character name
+    const char	*cname;			// Character name
     size_t	idx = 0;		// Index in encoding array
 
     for (i = 0; i < count; i ++)
@@ -1323,10 +1323,10 @@ load_encoding(
             if (idx < 0 || idx > 255)
               break;
 
-            name = pdfioArrayGetName(differences, i);
+            cname = pdfioArrayGetName(differences, i);
             for (j = 0; j < (sizeof(unicode_map) / sizeof(unicode_map[0])); j ++)
             {
-              if (!strcmp(name, unicode_map[j].name))
+              if (!strcmp(cname, unicode_map[j].name))
               {
                 encoding[idx] = unicode_map[j].unicode;
                 break;
@@ -1380,7 +1380,7 @@ static void
 puts_utf16(const char *s)		// I - Hex string
 {
   size_t	length = strlen(s) / 4;	// Length of string
-  int		ch;			// Character
+  long		ch;			// Character
   char		temp[5];		// Hex characters
 
 
@@ -1401,7 +1401,7 @@ puts_utf16(const char *s)		// I - Hex string
     if (ch >= 0xd800 && ch <= 0xdbff && length > 0)
     {
       // Multi-word UTF-16 char...
-      int lch;			// Lower bits
+      long lch;			// Lower bits
 
       temp[0] = *s++;
       temp[1] = *s++;
@@ -1415,6 +1415,6 @@ puts_utf16(const char *s)		// I - Hex string
       ch = (((ch & 0x3ff) << 10) | (lch & 0x3ff)) + 0x10000;
     }
 
-    put_utf8(ch);
+    put_utf8((int)ch);
   }
 }

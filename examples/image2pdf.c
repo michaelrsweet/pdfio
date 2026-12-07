@@ -20,7 +20,7 @@
 // 'create_pdf_image_file()' - Create a PDF file of an image with optional caption.
 //
 
-bool					// O - True on success, false on failure
+static bool				// O - True on success, false on failure
 create_pdf_image_file(
     const char *imagename,		// I - Image filename
     const char *pdfname,		// I - PDF filename
@@ -103,7 +103,7 @@ create_pdf_image_file(
 
   // Compute the starting point for the text - Courier is monospaced
   // with a nominal width of 0.6 times the text height...
-  tx = 0.5 * (595.28 - 18.0 * 0.6 * strlen(caption));
+  tx = 0.5 * (595.28 - 18.0 * 0.6 * (double)strlen(caption));
 
   // Position and draw the caption underneath...
   pdfioContentTextBegin(page);
