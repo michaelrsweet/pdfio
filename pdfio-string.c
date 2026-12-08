@@ -844,6 +844,15 @@ _pdfioStringConvert(
           ret = value->value.string + 3;
           break;
 	}
+	else if (!memcmp(value->value.string, "(\377\376", 3) || !memcmp(value->value.string, "(\376\377", 3))
+	{
+	  // UTF-16 literal, convert to UTF-8...
+	  if ((buffer = _pdfioStringAllocBuffer(pdf, /*bptr*/NULL)) == NULL)
+	    break;
+
+	  _pdfio_utf16cpy(buffer, (unsigned char *)value->value.string, strlen(value->value.string), PDFIO_MAX_STRING);
+	  break;
+	}
 
 	// If not, see if any of the characters has the high bit set...
 	const char *s;			// Pointer into string value
