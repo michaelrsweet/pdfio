@@ -104,7 +104,7 @@ double					// O - Double value
 _pdfio_strtod(pdfio_file_t *pdf,	// I - PDF file
               const char   *s)		// I - String
 {
-  char	temp[64],			// Temporary buffer
+  char	temp[256],			// Temporary buffer
 	*tempptr;			// Pointer into temporary buffer
 
 
@@ -116,7 +116,13 @@ _pdfio_strtod(pdfio_file_t *pdf,	// I - PDF file
   tempptr                = temp;
   temp[sizeof(temp) - 1] = '\0';
 
-  while (*s && *s != '.')
+  while (*s && isspace(*s))
+    s ++;
+
+  if (*s == '-' || *s == '+')
+    *tempptr++ = *s++;
+
+  while (*s >= '0' && *s <='9')
   {
     if (tempptr < (temp + sizeof(temp) - 1))
       *tempptr++ = *s++;
@@ -131,7 +137,7 @@ _pdfio_strtod(pdfio_file_t *pdf,	// I - PDF file
 					// Length of decimal point
     s ++;
 
-    if (declen <= (sizeof(temp) - (size_t)(tempptr - temp)))
+    if (declen <= (sizeof(temp) - (size_t)(tempptr - temp) - 1))
     {
       memcpy(tempptr, pdf->loc->decimal_point, declen);
       tempptr += declen;

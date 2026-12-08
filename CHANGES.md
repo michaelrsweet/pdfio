@@ -4,6 +4,8 @@ Changes in PDFio
 v1.7.0 - YYYY-MM-DD
 -------------------
 
+- SECURITY-2.5: Fixed locale-specific parsing of real numbers
+  (GHSA-95rf-2rxc-x5c2)
 - Now use TTF 1.1 or later for font support.
 - Added support for basic compound stream filters for ASCII85Decode support
   (Issue #11)
