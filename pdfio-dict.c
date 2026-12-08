@@ -552,7 +552,7 @@ pdfioDictGetString(pdfio_dict_t *dict,	// I - Dictionary
 // This function looks up the key in a dictionary and returns the UTF-8
 // representation of a literal or hex (binary) string value.
 //
-// @since PDFio 1.7@
+// @since PDFio v1.7@
 //
 
 const char *				// O - Value
@@ -1063,7 +1063,7 @@ pdfioDictSetStringf(
 // This function sets a UTF-8 text string in a dictionary.  The string is stored
 // as a literal or hex/binary string as necessary for the PDF version being used.
 //
-// @since PDFio 1.7@
+// @since PDFio v1.7@
 //
 
 bool					// O - `true` on success, `false` on failure
@@ -1209,7 +1209,7 @@ pdfioDictSetText(pdfio_dict_t *dict,	// I - Dictionary
 // is stored as a literal or hex/binary string as necessary for the PDF version
 // being used.
 //
-// @since PDFio 1.7@
+// @since PDFio v1.7@
 //
 
 bool					// O - `true` on success, `false` on failure

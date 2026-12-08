@@ -1,4 +1,4 @@
-.TH pdfio 3 "pdf read/write library" "2026-11-30" "pdf read/write library"
+.TH pdfio 3 "pdf read/write library" "2026-12-07" "pdf read/write library"
 .SH NAME
 pdfio \- pdf read/write library
 .SH Introduction
@@ -60,7 +60,7 @@ libwebp (https://developers.google.com/speed/webp) 1.0 or later for WebP image s
 
 .IP \(bu 5
 .PP
-ZLIB (https://www.zlib.net/) 1.1 or later for compression support
+ZLIB (https://www.zlib.net/) 1.1 or later for compression support (required)
 
 
 .PP
@@ -674,7 +674,7 @@ PDFio also includes predefined constants for creating a few standard color space
 .PP
 Font Object Functions
 .PP
-PDF supports many kinds of fonts, including PostScript Type1, PDF Type3, TrueType/OpenType, and CID. PDFio provides two functions for creating font objects. The first is pdfioFileCreateFontObjFromBase which creates a font object for one of the base PDF fonts:
+PDF supports many kinds of fonts, including PostScript Type1, PDF Type3, TrueType/OpenType, and CID. PDFio provides several functions for creating font objects. The first is pdfioFileCreateFontObjFromBase which creates a font object for one of the base PDF fonts:
 .IP \(bu 5
 .PP
 "Courier"
@@ -735,7 +735,7 @@ PDF supports many kinds of fonts, including PostScript Type1, PDF Type3, TrueTyp
 .PP
 Except for Symbol and ZapfDingbats (which use a custom 8\-bit character set), PDFio always uses the Windows CP1252 subset of Unicode for these fonts.
 .PP
-The second function is pdfioFileCreateFontObjFromFile which creates a font object from a TrueType/OpenType font file, for example:
+The second two functions are pdfioFileCreateFontObjFromData and pdfioFileCreateFontObjFromFile which create a font object from a TrueType/OpenType font in memory or in a file, for example:
 .nf
 
     pdfio_file_t *pdf = pdfioFileCreate(...);
@@ -755,6 +755,18 @@ will embed the NotoSansJP Regular OpenType font with full support for Unicode.
 .PP
 Note: Not all fonts support Unicode, and most do not contain a full complement of Unicode characters. pdfioFileCreateFontObjFromFile does not perform any character subsetting, so the entire font file is embedded in the PDF file.
 
+.PP
+The last function is pdfioFileCreateFontObjFromSystem which creates a font object from a TrueType/OpenType system font. For example:
+.nf
+
+    pdfio_file_t *pdf = pdfioFileCreate(...);
+    pdfio_obj_t *arial =
+        pdfioFileCreateFontObjFromSystem(pdf, "Arial", PDFIO_FONTSTYLE_NORMAL,
+                                         PDFIO_FONTWEIGHT_BOLD,
+                                         PDFIO_FONTCLASS_NORMAL, true);
+.fi
+.PP
+will embed the Arial Bold font with full support for Unicode.
 .PP
 Image Object Functions
 .PP
@@ -3880,6 +3892,20 @@ const char * pdfioDictGetString (
     const char *key
 );
 .fi
+.SS pdfioDictGetText
+Get a key text value from a dictionary.
+.PP
+.nf
+const char * pdfioDictGetText (
+    pdfio_dict_t *dict,
+    const char *key
+);
+.fi
+.PP
+This function looks up the key in a dictionary and returns the UTF-8
+representation of a literal or hex (binary) string value.
+
+
 .SS pdfioDictGetType
 Get a key value type from a dictionary.
 .PP
@@ -4038,6 +4064,38 @@ bool  pdfioDictSetStringf (
     ...
 );
 .fi
+.SS pdfioDictSetText
+Set a key text string in a dictionary.
+.PP
+.nf
+bool  pdfioDictSetText (
+    pdfio_dict_t *dict,
+    const char *key,
+    const char *value
+);
+.fi
+.PP
+This function sets a UTF-8 text string in a dictionary.  The string is stored
+as a literal or hex/binary string as necessary for the PDF version being used.
+
+
+.SS pdfioDictSetTextf
+Set a key formatted text string in a dictionary.
+.PP
+.nf
+bool  pdfioDictSetTextf (
+    pdfio_dict_t *dict,
+    const char *key,
+    const char *format,
+    ...
+);
+.fi
+.PP
+This function sets a UTF-8 formatted text string in a dictionary.  The string
+is stored as a literal or hex/binary string as necessary for the PDF version
+being used.
+
+
 .SS pdfioFileAddOutputIntent
 Add an OutputIntent to a file.
 .PP
@@ -4563,6 +4621,8 @@ const char * pdfioFileGetAuthor (
     pdfio_file_t *pdf
 );
 .fi
+.PP
+This function gets the author for a PDF file as a UTF-8 string.
 .SS pdfioFileGetCatalog
 Get the document catalog dictionary.
 .PP
@@ -4589,6 +4649,8 @@ const char * pdfioFileGetCreator (
     pdfio_file_t *pdf
 );
 .fi
+.PP
+This function gets the creator for a PDF file as a UTF-8 string.
 .SS pdfioFileGetID
 Get the PDF file's ID strings.
 .PP
@@ -4690,6 +4752,8 @@ const char * pdfioFileGetProducer (
     pdfio_file_t *pdf
 );
 .fi
+.PP
+This function gets the producer for a PDF file as a UTF-8 string.
 .SS pdfioFileGetSubject
 Get the subject for a PDF file.
 .PP
@@ -4698,6 +4762,8 @@ const char * pdfioFileGetSubject (
     pdfio_file_t *pdf
 );
 .fi
+.PP
+This function gets the subject for a PDF file as a UTF-8 string.
 .SS pdfioFileGetTitle
 Get the title for a PDF file.
 .PP
@@ -4706,6 +4772,8 @@ const char * pdfioFileGetTitle (
     pdfio_file_t *pdf
 );
 .fi
+.PP
+This function gets the title for a PDF file as a UTF-8 string.
 .SS pdfioFileGetVersion
 Get the PDF version number for a PDF file.
 .PP
@@ -4773,6 +4841,8 @@ void pdfioFileSetAuthor (
     const char *value
 );
 .fi
+.PP
+This function sets the author for a PDF file as a UTF-8 string.
 .SS pdfioFileSetCreationDate
 Set the creation date for a PDF file.
 .PP
@@ -4791,6 +4861,8 @@ void pdfioFileSetCreator (
     const char *value
 );
 .fi
+.PP
+This function sets the creator for a PDF file as a UTF-8 string.
 .SS pdfioFileSetKeywords
 Set the keywords string for a PDF file.
 .PP
@@ -4858,6 +4930,8 @@ void pdfioFileSetSubject (
     const char *value
 );
 .fi
+.PP
+This function sets the subject for a PDF file as a UTF-8 string.
 .SS pdfioFileSetTitle
 Set the title for a PDF file.
 .PP
@@ -4867,6 +4941,8 @@ void pdfioFileSetTitle (
     const char *value
 );
 .fi
+.PP
+This function sets the title for a PDF file as a UTF-8 string.
 .SS pdfioImageGetBytesPerLine
 Get the number of bytes to read for each line.
 .PP

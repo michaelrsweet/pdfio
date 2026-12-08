@@ -52,6 +52,7 @@ PDFio requires the following to build the software:
 - libwebp (<https://developers.google.com/speed/webp>) 1.0 or later for WebP
   image support (optional)
 - ZLIB (<https://www.zlib.net/>) 1.1 or later for compression support
+  (required)
 
 IDE files for Xcode (macOS/iOS) and Visual Studio (Windows) are also provided.
 

@@ -402,6 +402,7 @@ span.string {
 <li><a href="#pdfioDictGetObj">pdfioDictGetObj</a></li>
 <li><a href="#pdfioDictGetRect">pdfioDictGetRect</a></li>
 <li><a href="#pdfioDictGetString">pdfioDictGetString</a></li>
+<li><a href="#pdfioDictGetText">pdfioDictGetText</a></li>
 <li><a href="#pdfioDictGetType">pdfioDictGetType</a></li>
 <li><a href="#pdfioDictIterateKeys">pdfioDictIterateKeys</a></li>
 <li><a href="#pdfioDictSetArray">pdfioDictSetArray</a></li>
@@ -416,6 +417,8 @@ span.string {
 <li><a href="#pdfioDictSetRect">pdfioDictSetRect</a></li>
 <li><a href="#pdfioDictSetString">pdfioDictSetString</a></li>
 <li><a href="#pdfioDictSetStringf">pdfioDictSetStringf</a></li>
+<li><a href="#pdfioDictSetText">pdfioDictSetText</a></li>
+<li><a href="#pdfioDictSetTextf">pdfioDictSetTextf</a></li>
 <li><a href="#pdfioFileAddOutputIntent">pdfioFileAddOutputIntent</a></li>
 <li><a href="#pdfioFileClose">pdfioFileClose</a></li>
 <li><a href="#pdfioFileCreate">pdfioFileCreate</a></li>
@@ -581,7 +584,7 @@ span.string {
 </li>
 <li><p>libwebp (<a href="https://developers.google.com/speed/webp">https://developers.google.com/speed/webp</a>) 1.0 or later for WebP image support (optional)</p>
 </li>
-<li><p>ZLIB (<a href="https://www.zlib.net/">https://www.zlib.net/</a>) 1.1 or later for compression support</p>
+<li><p>ZLIB (<a href="https://www.zlib.net/">https://www.zlib.net/</a>) 1.1 or later for compression support (required)</p>
 </li>
 </ul>
 <p>IDE files for Xcode (macOS/iOS) and Visual Studio (Windows) are also provided.</p>
@@ -991,7 +994,7 @@ pdfio_array_t *srgb =
     pdfioArrayCreateColorFromStandard(pdf, <span class="number">3</span>, PDFIO_CS_SRGB);
 </code></pre>
 <h4 id="font-object-functions">Font Object Functions</h4>
-<p>PDF supports many kinds of fonts, including PostScript Type1, PDF Type3, TrueType/OpenType, and CID. PDFio provides two functions for creating font objects. The first is <a href="#pdfioFileCreateFontObjFromBase"><code>pdfioFileCreateFontObjFromBase</code></a> which creates a font object for one of the base PDF fonts:</p>
+<p>PDF supports many kinds of fonts, including PostScript Type1, PDF Type3, TrueType/OpenType, and CID. PDFio provides several functions for creating font objects. The first is <a href="#pdfioFileCreateFontObjFromBase"><code>pdfioFileCreateFontObjFromBase</code></a> which creates a font object for one of the base PDF fonts:</p>
 <ul>
 <li><p>&quot;Courier&quot;</p>
 </li>
@@ -1023,7 +1026,7 @@ pdfio_array_t *srgb =
 </li>
 </ul>
 <p>Except for Symbol and ZapfDingbats (which use a custom 8-bit character set), PDFio always uses the Windows CP1252 subset of Unicode for these fonts.</p>
-<p>The second function is <a href="#pdfioFileCreateFontObjFromFile"><code>pdfioFileCreateFontObjFromFile</code></a> which creates a font object from a TrueType/OpenType font file, for example:</p>
+<p>The second two functions are <a href="#pdfioFileCreateFontObjFromData"><code>pdfioFileCreateFontObjFromData</code></a> and <a href="#pdfioFileCreateFontObjFromFile"><code>pdfioFileCreateFontObjFromFile</code></a> which create a font object from a TrueType/OpenType font in memory or in a file, for example:</p>
 <pre><code class="language-c">pdfio_file_t *pdf = pdfioFileCreate(...);
 pdfio_obj_t *arial =
     pdfioFileCreateFontObjFromFile(pdf, <span class="string">&quot;OpenSans-Regular.ttf&quot;</span>, <span class="reserved">false</span>);
@@ -1037,6 +1040,14 @@ pdfio_obj_t *arial =
 <blockquote>
 <p>Note: Not all fonts support Unicode, and most do not contain a full complement of Unicode characters. <code>pdfioFileCreateFontObjFromFile</code> does not perform any character subsetting, so the entire font file is embedded in the PDF file.</p>
 </blockquote>
+<p>The last function is <a href="#pdfioFileCreateFontObjFromSystem"><code>pdfioFileCreateFontObjFromSystem</code></a> which creates a font object from a TrueType/OpenType system font. For example:</p>
+<pre><code class="language-c">pdfio_file_t *pdf = pdfioFileCreate(...);
+pdfio_obj_t *arial =
+    pdfioFileCreateFontObjFromSystem(pdf, <span class="string">&quot;Arial&quot;</span>, PDFIO_FONTSTYLE_NORMAL,
+                                     PDFIO_FONTWEIGHT_BOLD,
+                                     PDFIO_FONTCLASS_NORMAL, <span class="reserved">true</span>);
+</code></pre>
+<p>will embed the Arial Bold font with full support for Unicode.</p>
 <h4 id="image-object-functions">Image Object Functions</h4>
 <p>PDF supports images with many different color spaces and bit depths with optional transparency. PDFio provides two helper functions for creating image objects that can be referenced in page streams. The first function is <a href="#pdfioFileCreateImageObjFromData"><code>pdfioFileCreateImageObjFromData</code></a> which creates an image object from data in memory, for example:</p>
 <pre><code class="language-c">pdfio_file_t *pdf = pdfioFileCreate(...);
@@ -3942,6 +3953,24 @@ size_t pdfioDictGetNumPairs(<a href="#pdfio_dict_t">pdfio_dict_t</a> *dict);</p>
 </tbody></table>
 <h4 class="returnvalue">Return Value</h4>
 <p class="description">Value</p>
+<h3 class="function"><span class="info">&#160;PDFio v1.7&#160;</span><a id="pdfioDictGetText">pdfioDictGetText</a></h3>
+<p class="description">Get a key text value from a dictionary.</p>
+<p class="code">
+<span class="reserved">const</span> <span class="reserved">char</span> *pdfioDictGetText(<a href="#pdfio_dict_t">pdfio_dict_t</a> *dict, <span class="reserved">const</span> <span class="reserved">char</span> *key);</p>
+<h4 class="parameters">Parameters</h4>
+<table class="list"><tbody>
+<tr><th>dict</th>
+<td class="description">Dictionary</td></tr>
+<tr><th>key</th>
+<td class="description">Key</td></tr>
+</tbody></table>
+<h4 class="returnvalue">Return Value</h4>
+<p class="description">Value</p>
+<h4 class="discussion">Discussion</h4>
+<p class="discussion">This function looks up the key in a dictionary and returns the UTF-8
+representation of a literal or hex (binary) string value.
+
+</p>
 <h3 class="function"><a id="pdfioDictGetType">pdfioDictGetType</a></h3>
 <p class="description">Get a key value type from a dictionary.</p>
 <p class="code">
@@ -4167,6 +4196,49 @@ have been iterated.
 </tbody></table>
 <h4 class="returnvalue">Return Value</h4>
 <p class="description"><code>true</code> on success, <code>false</code> on failure</p>
+<h3 class="function"><span class="info">&#160;PDFio v1.7&#160;</span><a id="pdfioDictSetText">pdfioDictSetText</a></h3>
+<p class="description">Set a key text string in a dictionary.</p>
+<p class="code">
+<span class="reserved">bool</span> pdfioDictSetText(<a href="#pdfio_dict_t">pdfio_dict_t</a> *dict, <span class="reserved">const</span> <span class="reserved">char</span> *key, <span class="reserved">const</span> <span class="reserved">char</span> *value);</p>
+<h4 class="parameters">Parameters</h4>
+<table class="list"><tbody>
+<tr><th>dict</th>
+<td class="description">Dictionary</td></tr>
+<tr><th>key</th>
+<td class="description">Key</td></tr>
+<tr><th>value</th>
+<td class="description">UTF-8 text value</td></tr>
+</tbody></table>
+<h4 class="returnvalue">Return Value</h4>
+<p class="description"><code>true</code> on success, <code>false</code> on failure</p>
+<h4 class="discussion">Discussion</h4>
+<p class="discussion">This function sets a UTF-8 text string in a dictionary.  The string is stored
+as a literal or hex/binary string as necessary for the PDF version being used.
+
+</p>
+<h3 class="function"><span class="info">&#160;PDFio v1.7&#160;</span><a id="pdfioDictSetTextf">pdfioDictSetTextf</a></h3>
+<p class="description">Set a key formatted text string in a dictionary.</p>
+<p class="code">
+<span class="reserved">bool</span> pdfioDictSetTextf(<a href="#pdfio_dict_t">pdfio_dict_t</a> *dict, <span class="reserved">const</span> <span class="reserved">char</span> *key, <span class="reserved">const</span> <span class="reserved">char</span> *format, ...);</p>
+<h4 class="parameters">Parameters</h4>
+<table class="list"><tbody>
+<tr><th>dict</th>
+<td class="description">Dictionary</td></tr>
+<tr><th>key</th>
+<td class="description">Key</td></tr>
+<tr><th>format</th>
+<td class="description">UTF-8 <code>printf</code>-style format string</td></tr>
+<tr><th>...</th>
+<td class="description">Additional arguments as needed</td></tr>
+</tbody></table>
+<h4 class="returnvalue">Return Value</h4>
+<p class="description"><code>true</code> on success, <code>false</code> on failure</p>
+<h4 class="discussion">Discussion</h4>
+<p class="discussion">This function sets a UTF-8 formatted text string in a dictionary.  The string
+is stored as a literal or hex/binary string as necessary for the PDF version
+being used.
+
+</p>
 <h3 class="function"><span class="info">&#160;PDFio v1.6&#160;</span><a id="pdfioFileAddOutputIntent">pdfioFileAddOutputIntent</a></h3>
 <p class="description">Add an OutputIntent to a file.</p>
 <p class="code">
@@ -4837,6 +4909,8 @@ list of objects while this function takes the object number.</p>
 </tbody></table>
 <h4 class="returnvalue">Return Value</h4>
 <p class="description">Author or <code>NULL</code> for none</p>
+<h4 class="discussion">Discussion</h4>
+<p class="discussion">This function gets the author for a PDF file as a UTF-8 string.</p>
 <h3 class="function"><span class="info">&#160;PDFio v1.3&#160;</span><a id="pdfioFileGetCatalog">pdfioFileGetCatalog</a></h3>
 <p class="description">Get the document catalog dictionary.</p>
 <p class="code">
@@ -4870,6 +4944,8 @@ time_t pdfioFileGetCreationDate(<a href="#pdfio_file_t">pdfio_file_t</a> *pdf);<
 </tbody></table>
 <h4 class="returnvalue">Return Value</h4>
 <p class="description">Creator string or <code>NULL</code> for none</p>
+<h4 class="discussion">Discussion</h4>
+<p class="discussion">This function gets the creator for a PDF file as a UTF-8 string.</p>
 <h3 class="function"><a id="pdfioFileGetID">pdfioFileGetID</a></h3>
 <p class="description">Get the PDF file's ID strings.</p>
 <p class="code">
@@ -5007,6 +5083,8 @@ the type of encryption that has been used.</p>
 </tbody></table>
 <h4 class="returnvalue">Return Value</h4>
 <p class="description">Producer string or <code>NULL</code> for none</p>
+<h4 class="discussion">Discussion</h4>
+<p class="discussion">This function gets the producer for a PDF file as a UTF-8 string.</p>
 <h3 class="function"><a id="pdfioFileGetSubject">pdfioFileGetSubject</a></h3>
 <p class="description">Get the subject for a PDF file.</p>
 <p class="code">
@@ -5018,6 +5096,8 @@ the type of encryption that has been used.</p>
 </tbody></table>
 <h4 class="returnvalue">Return Value</h4>
 <p class="description">Subject or <code>NULL</code> for none</p>
+<h4 class="discussion">Discussion</h4>
+<p class="discussion">This function gets the subject for a PDF file as a UTF-8 string.</p>
 <h3 class="function"><a id="pdfioFileGetTitle">pdfioFileGetTitle</a></h3>
 <p class="description">Get the title for a PDF file.</p>
 <p class="code">
@@ -5029,6 +5109,8 @@ the type of encryption that has been used.</p>
 </tbody></table>
 <h4 class="returnvalue">Return Value</h4>
 <p class="description">Title or <code>NULL</code> for none</p>
+<h4 class="discussion">Discussion</h4>
+<p class="discussion">This function gets the title for a PDF file as a UTF-8 string.</p>
 <h3 class="function"><a id="pdfioFileGetVersion">pdfioFileGetVersion</a></h3>
 <p class="description">Get the PDF version number for a PDF file.</p>
 <p class="code">
@@ -5104,6 +5186,8 @@ ignore the return value of the error callback.</blockquote>
 <tr><th>value</th>
 <td class="description">Value</td></tr>
 </tbody></table>
+<h4 class="discussion">Discussion</h4>
+<p class="discussion">This function sets the author for a PDF file as a UTF-8 string.</p>
 <h3 class="function"><a id="pdfioFileSetCreationDate">pdfioFileSetCreationDate</a></h3>
 <p class="description">Set the creation date for a PDF file.</p>
 <p class="code">
@@ -5126,6 +5210,8 @@ ignore the return value of the error callback.</blockquote>
 <tr><th>value</th>
 <td class="description">Value</td></tr>
 </tbody></table>
+<h4 class="discussion">Discussion</h4>
+<p class="discussion">This function sets the creator for a PDF file as a UTF-8 string.</p>
 <h3 class="function"><a id="pdfioFileSetKeywords">pdfioFileSetKeywords</a></h3>
 <p class="description">Set the keywords string for a PDF file.</p>
 <p class="code">
@@ -5205,6 +5291,8 @@ any meaningful way.</blockquote>
 <tr><th>value</th>
 <td class="description">Value</td></tr>
 </tbody></table>
+<h4 class="discussion">Discussion</h4>
+<p class="discussion">This function sets the subject for a PDF file as a UTF-8 string.</p>
 <h3 class="function"><a id="pdfioFileSetTitle">pdfioFileSetTitle</a></h3>
 <p class="description">Set the title for a PDF file.</p>
 <p class="code">
@@ -5216,6 +5304,8 @@ any meaningful way.</blockquote>
 <tr><th>value</th>
 <td class="description">Value</td></tr>
 </tbody></table>
+<h4 class="discussion">Discussion</h4>
+<p class="discussion">This function sets the title for a PDF file as a UTF-8 string.</p>
 <h3 class="function"><a id="pdfioImageGetBytesPerLine">pdfioImageGetBytesPerLine</a></h3>
 <p class="description">Get the number of bytes to read for each line.</p>
 <p class="code">

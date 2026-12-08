@@ -32,7 +32,7 @@ PDFio requires the following to build the software:
   (optional)
 - libwebp (<https://developers.google.com/speed/webp>) 1.0 or later for WebP
   image support (optional)
-- ZLIB (<https://www.zlib.net/>) 1.1 or later for compression support
+- ZLIB (<https://www.zlib.net/>) 1.1 or later for compression support (required)
 
 IDE files for Xcode (macOS/iOS) and Visual Studio (Windows) are also provided.
 
@@ -678,7 +678,7 @@ pdfio_array_t *srgb =
 ### Font Object Functions
 
 PDF supports many kinds of fonts, including PostScript Type1, PDF Type3,
-TrueType/OpenType, and CID.  PDFio provides two functions for creating font
+TrueType/OpenType, and CID.  PDFio provides several functions for creating font
 objects.  The first is [`pdfioFileCreateFontObjFromBase`](@@) which creates a
 font object for one of the base PDF fonts:
 
@@ -700,8 +700,9 @@ font object for one of the base PDF fonts:
 Except for Symbol and ZapfDingbats (which use a custom 8-bit character set),
 PDFio always uses the Windows CP1252 subset of Unicode for these fonts.
 
-The second function is [`pdfioFileCreateFontObjFromFile`](@@) which creates a
-font object from a TrueType/OpenType font file, for example:
+The second two functions are [`pdfioFileCreateFontObjFromData`](@@) and
+[`pdfioFileCreateFontObjFromFile`](@@) which create a font object from a
+TrueType/OpenType font in memory or in a file, for example:
 
 ```c
 pdfio_file_t *pdf = pdfioFileCreate(...);
@@ -725,6 +726,19 @@ will embed the NotoSansJP Regular OpenType font with full support for Unicode.
 > complement of Unicode characters.  `pdfioFileCreateFontObjFromFile` does not
 > perform any character subsetting, so the entire font file is embedded in the
 > PDF file.
+
+The last function is  [`pdfioFileCreateFontObjFromSystem`](@@) which creates a
+font object from a TrueType/OpenType system font.  For example:
+
+```c
+pdfio_file_t *pdf = pdfioFileCreate(...);
+pdfio_obj_t *arial =
+    pdfioFileCreateFontObjFromSystem(pdf, "Arial", PDFIO_FONTSTYLE_NORMAL,
+                                     PDFIO_FONTWEIGHT_BOLD,
+                                     PDFIO_FONTCLASS_NORMAL, true);
+```
+
+will embed the Arial Bold font with full support for Unicode.
 
 
 ### Image Object Functions
