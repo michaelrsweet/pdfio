@@ -3926,7 +3926,6 @@ create_font(pdfio_obj_t *file_obj,	// I - Font file object
       goto done;
 
     pdfioStreamPuts(st,
-		    "stream\n"
 		    "/CIDInit /ProcSet findresource begin\n"
 		    "12 dict begin\n"
 		    "begincmap\n"
@@ -3935,7 +3934,7 @@ create_font(pdfio_obj_t *file_obj,	// I - Font file object
 		    "/Ordering (UCS)\n"
 		    "/Supplement 0\n"
 		    ">> def\n"
-		    "/CMapName /Adobe-Identity-UCS def\n"
+		    "/CMapName /Adobe-Identity-H def\n"
 		    "/CMapType 2 def\n"
 		    "3 begincodespacerange\n"
 		    "<0000> <D7FF>\n"
@@ -4695,14 +4694,14 @@ write_string(pdfio_stream_t *st,	// I - Stream
       // Write UTF-16 in hex...
       if (ch < 0x10000)
       {
-        // Two-byte UTF-16
+	// Two-byte UTF-16
 	if (!pdfioStreamPrintf(st, "%04X", ch))
 	  return (false);
       }
       else
       {
-        // Four-byte UTF-16
-        ch -= 0x10000;
+	// Four-byte UTF-16
+	ch -= 0x10000;
 
 	if (!pdfioStreamPrintf(st, "%04X%04X", 0xd800 | ((ch >> 10) & 0x03ff), 0xdc00 | (ch & 0x03ff)))
 	  return (false);
@@ -4711,16 +4710,15 @@ write_string(pdfio_stream_t *st,	// I - Stream
     else
     {
       // Write a one-byte character...
-      if (ch == '\\' || ch == '(' || ch == ')' || ch < ' ')
+      if (ch == '(' || ch == ')' || ch == '\\')
       {
-        // Escaped character...
-        if (ch < ' ')
-        {
-          if (!pdfioStreamPrintf(st, "\\%03o", ch))
-            return (false);
-        }
-        else if (!pdfioStreamPrintf(st, "\\%c", ch))
+        if (!pdfioStreamPrintf(st, "\\%c", ch))
           return (false);
+      }
+      else if (ch < ' ')
+      {
+	if (!pdfioStreamPrintf(st, "\\%03o", ch))
+	  return (false);
       }
       else
       {
@@ -4728,19 +4726,19 @@ write_string(pdfio_stream_t *st,	// I - Stream
         if (ch > 255)
 	{
 	  // Try mapping from Unicode to CP1252...
-	  int i;				// Looping var
+	  size_t i;			// Looping var
 
-	  for (i = 0; i < (int)(sizeof(_pdfio_cp1252) / sizeof(_pdfio_cp1252[0])); i ++)
+	  for (i = 0; i < (sizeof(_pdfio_cp1252) / sizeof(_pdfio_cp1252[0])); i ++)
 	  {
 	    if (ch == _pdfio_cp1252[i])
 	    {
-	      ch = i + 128;
+	      ch = (int)i + 128;
 	      break;
 	    }
 	  }
 
 	  if (ch > 255)
-	    ch = '?';				// Unsupported chars map to ?
+	    ch = '?';			// Unsupported chars map to ?
 	}
 
         // Write the character...
