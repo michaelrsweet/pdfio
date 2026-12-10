@@ -1326,6 +1326,7 @@ do_unit_tests(void)
   if (write_unit_file(inpdf, "testfiles/testpdfio-out.pdf", outpdf, &num_pages, &first_image))
     goto fail;
 
+#if 1
   if (read_unit_file("testfiles/testpdfio-out.pdf", num_pages, first_image, false))
     goto fail;
 
@@ -1486,6 +1487,7 @@ do_unit_tests(void)
   // Do PDF/A tests...
   if (do_pdfa_tests())
     return (1);
+#endif // 0
 
   return (0);
 

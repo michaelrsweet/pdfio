@@ -1,3 +1,4 @@
+#define DEBUG 1
 //
 // Content helper functions for PDFio.
 //
@@ -3763,6 +3764,7 @@ create_font(pdfio_obj_t *file_obj,	// I - Font file object
   const char	*basefont;		// Base font name
   pdfio_array_t	*bbox;			// Font bounding box array
   pdfio_stream_t *st;			// Font stream
+  int		*glyphs = NULL;		// Glyph to Unicode mapping
 
 
   // Create the font descriptor dictionary and object...
@@ -3811,10 +3813,8 @@ create_font(pdfio_obj_t *file_obj,	// I - Font file object
     size_t		i, j,		// Looping vars
 			num_cmap;	// Number of CMap entries
     const int		*cmap;		// CMap entries
-    int			min_glyph,	// First glyph
-			max_glyph;	// Last glyph
-    int			glyphs[262144];	// Glyph to Unicode mapping
-    unsigned char	buffer[16384],	// Read buffer
+    int			max_glyph;	// Last glyph
+    unsigned char	buffer[PDFIO_BUF_SIZE],	// Read buffer
 			*bufptr,	// Pointer into buffer
 			*bufend;	// End of buffer
     pdfio_dict_t	*type2;		// CIDFontType2 font dictionary
@@ -3851,17 +3851,27 @@ create_font(pdfio_obj_t *file_obj,	// I - Font file object
 #endif // DEBUG
       goto done;
 
-    cmap      = ttfGetCMap(font, &num_cmap);
-    min_glyph = (int)(sizeof(glyphs) / sizeof(glyphs[0]));
-    max_glyph = 0;
-    memset(glyphs, 0, sizeof(glyphs));
+    cmap = ttfGetCMap(font, &num_cmap);
+    for (i = 0, max_glyph = 0; i < num_cmap; i ++)
+    {
+      if (cmap[i] < 0)
+        continue;
+
+      if (cmap[i] > max_glyph)
+        max_glyph = cmap[i];
+    }
+
+    if (max_glyph >= TTF_FONT_MAX_CHAR)
+      goto done;
+
+    if ((glyphs = (int *)calloc(max_glyph + 1, sizeof(int))) == NULL)
+      goto done;
 
     PDFIO_DEBUG("create_font: num_cmap=%u\n", (unsigned)num_cmap);
 
     for (i = 0, bufptr = buffer, bufend = buffer + sizeof(buffer); i < num_cmap; i ++)
     {
-      PDFIO_DEBUG("create_font: cmap[%u]=%d\n", (unsigned)i, cmap[i]);
-      if (cmap[i] < 0 || cmap[i] >= (int)(sizeof(glyphs) / sizeof(glyphs[0])))
+      if (cmap[i] < 0)
       {
         // Map undefined glyph to .notdef...
         *bufptr++ = 0;
@@ -3870,14 +3880,12 @@ create_font(pdfio_obj_t *file_obj,	// I - Font file object
       else
       {
         // Map to specified glyph...
+	PDFIO_DEBUG("create_font: cmap[U+%04x]=%d\n", (unsigned)i, cmap[i]);
+
         *bufptr++ = (unsigned char)(cmap[i] >> 8);
         *bufptr++ = (unsigned char)(cmap[i] & 255);
 
         glyphs[cmap[i]] = (int)i;
-        if (cmap[i] < min_glyph)
-          min_glyph = cmap[i];
-        if (cmap[i] > max_glyph)
-          max_glyph = cmap[i];
       }
 
       if (bufptr >= bufend)
@@ -3908,7 +3916,7 @@ create_font(pdfio_obj_t *file_obj,	// I - Font file object
     // ToUnicode mapping object
     to_unicode = pdfioDictCreate(file_obj->pdf);
     pdfioDictSetName(to_unicode, "Type", "CMap");
-    pdfioDictSetName(to_unicode, "CMapName", "Adobe-Identity-UCS");
+    pdfioDictSetName(to_unicode, "CMapName", "Base-UTF16");
     pdfioDictSetDict(to_unicode, "CIDSystemInfo", sidict);
 
 #ifndef DEBUG
@@ -3934,7 +3942,7 @@ create_font(pdfio_obj_t *file_obj,	// I - Font file object
 		    "/Ordering (UCS)\n"
 		    "/Supplement 0\n"
 		    ">> def\n"
-		    "/CMapName /Adobe-Identity-H def\n"
+		    "/CMapName /Base-UTF16 def\n"
 		    "/CMapType 2 def\n"
 		    "3 begincodespacerange\n"
 		    "<0000> <D7FF>\n"
@@ -4085,6 +4093,8 @@ create_font(pdfio_obj_t *file_obj,	// I - Font file object
   }
 
   done:
+
+  free(glyphs);
 
   if (obj)
     _pdfioObjSetExtension(obj, font, (_pdfio_extfree_t)ttfDelete);
@@ -4648,7 +4658,7 @@ write_string(pdfio_stream_t *st,	// I - Stream
 
 
   // Start the string...
-  if (!pdfioStreamPuts(st, unicode ? "<" : "("))
+  if (!pdfioStreamPuts(st, unicode ? "<FEFF" : "("))
     return (false);
 
   // Loop through the string, handling UTF-8 as needed...
