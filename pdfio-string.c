@@ -850,7 +850,7 @@ _pdfioStringConvert(
           ret = value->value.string + 3;
           break;
 	}
-	else if (!memcmp(value->value.string, "(\377\376", 3) || !memcmp(value->value.string, "(\376\377", 3))
+	else if (!strncmp(value->value.string, "\377\376", 2) || !strncmp(value->value.string, "\376\377", 2))
 	{
 	  // UTF-16 literal, convert to UTF-8...
 	  if ((buffer = _pdfioStringAllocBuffer(pdf, /*bptr*/NULL)) == NULL)
