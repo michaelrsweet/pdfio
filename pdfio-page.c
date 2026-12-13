@@ -510,9 +510,10 @@ get_page_value(pdfio_obj_t *page,	// I - Page object
                const char  *key)	// I - Dictionary key
 {
   _pdfio_value_t	*v = NULL;	// Dictionary value
+  int			tries;		// Number of tries
 
 
-  while (page != NULL)
+  for (tries = 0; page != NULL && tries < PDFIO_MAX_DEPTH; tries ++)
   {
     // Load the page object as needed...
     if (page->value.type == PDFIO_VALTYPE_NONE && !_pdfioObjLoad(page))
