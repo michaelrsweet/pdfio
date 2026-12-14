@@ -21,6 +21,7 @@ v1.7.0 - YYYY-MM-DD
 - Added UTF-8 text string APIs and updated PDF file metadata APIs to get/set
   UTF-8 strings (Issue #188)
 - Fixed support for UTF-16 string literals (Issue #198)
+- Fixed potential stream leak in the basic PNG image support (Issue #202)
 - Fixed a buffer overflow in the (still not enabled) AES-256 code.
 
 

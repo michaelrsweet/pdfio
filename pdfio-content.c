@@ -3637,6 +3637,9 @@ copy_png(pdfio_dict_t *dict,		// I - Dictionary
     }
   }
 
+  if (st)
+    pdfioStreamClose(st);
+
   return (NULL);
 #endif // HAVE_LIBPNG
 }
