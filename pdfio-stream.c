@@ -1302,9 +1302,9 @@ stream_inflate(pdfio_stream_t *st,	// I - Stream
 	_pdfioFileError(st->pdf, "Unable to decompress stream data for object %ld: %s", (long)st->obj->number, zstrerror(status));
 	return (-1);
       }
-      else if (status == Z_STREAM_END || (avail_in == st->flate.avail_in && avail_out == st->flate.avail_out))
+      else if (avail_in == st->flate.avail_in && avail_out == st->flate.avail_out)
       {
-	_pdfioFileError(st->pdf, "Unexpected end of stream data for object %ld: %s", (long)st->obj->number, zstrerror(status));
+	_pdfioFileError(st->pdf, "Unexpected end of stream data for object %ld.", (long)st->obj->number);
 	return (-1);
       }
 
