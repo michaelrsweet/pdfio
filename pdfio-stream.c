@@ -1252,7 +1252,7 @@ stream_get_bytes(
 // 'stream_inflate()' - Decompress bytes from a stream (Flate or LZW) into the specified buffer.
 //
 
-static ssize_t
+static ssize_t				// O - Bytes read
 stream_inflate(pdfio_stream_t *st,	// I - Stream
                uint8_t        *buffer,	// I - Output buffer
                size_t         bytes,	// I - Number of bytes
@@ -1293,10 +1293,18 @@ stream_inflate(pdfio_stream_t *st,	// I - Stream
 	st->flate.avail_in = (uInt)rbytes;
       }
 
+      uInt avail_in  = st->flate.avail_in;
+      uInt avail_out = st->flate.avail_out;
+
       if ((status = inflate(&(st->flate), Z_NO_FLUSH)) < Z_OK)
       {
         PDFIO_DEBUG("stream_inflate: inflate() returned %d\n", status);
 	_pdfioFileError(st->pdf, "Unable to decompress stream data for object %ld: %s", (long)st->obj->number, zstrerror(status));
+	return (-1);
+      }
+      else if (status == Z_STREAM_END || (avail_in == st->flate.avail_in && avail_out == st->flate.avail_out))
+      {
+	_pdfioFileError(st->pdf, "Unexpected end of stream data for object %ld: %s", (long)st->obj->number, zstrerror(status));
 	return (-1);
       }
 
