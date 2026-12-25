@@ -25,6 +25,7 @@ v1.7.0 - YYYY-MM-DD
 - Fixed a buffer overflow in the (still not enabled) AES-256 code.
 - Fixed potential out-of-bounds read in `pdfioContentTextMeasure` with bad UTF-8
   input.
+- Fixed validation of cross-reference stream parameters.
 
 
 v1.6.7 - 2026-11-27

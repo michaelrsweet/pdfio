@@ -2259,7 +2259,7 @@ load_xref(
 
       PDFIO_DEBUG("W=[%u %u %u], w_total=%u\n", (unsigned)w[0], (unsigned)w[1], (unsigned)w[2], (unsigned)w_total);
 
-      if (pdfioArrayGetSize(w_array) > 3 || w[1] == 0 || w[2] > 4 || w[0] > sizeof(buffer) || w[1] > sizeof(buffer) || w[2] > sizeof(buffer) || w_total > sizeof(buffer))
+      if (pdfioArrayGetSize(w_array) != 3 || w[1] == 0 || w[1] > 8 || w[2] > 4 || w[0] > sizeof(buffer) || w[1] > sizeof(buffer) || w[2] > sizeof(buffer) || w_total > sizeof(buffer))
       {
         PDFIO_DEBUG("load_xref: Bad W array in cross-reference objection dictionary.\n");
         goto repair;
@@ -2284,7 +2284,7 @@ load_xref(
           count  = _pdfioArrayGetSize(index_array, index_n + 1);
 	}
 
-	while (count > 0 && pdfioStreamRead(st, buffer, w_total) > 0)
+	while (count > 0 && pdfioStreamRead(st, buffer, w_total) == w_total)
 	{
 	  count --;
 
