@@ -23,6 +23,8 @@ v1.7.0 - YYYY-MM-DD
 - Fixed support for UTF-16 string literals (Issue #198)
 - Fixed potential stream leak in the basic PNG image support (Issue #202)
 - Fixed a buffer overflow in the (still not enabled) AES-256 code.
+- Fixed potential out-of-bounds read in `pdfioContentTextMeasure` with bad UTF-8
+  input.
 
 
 v1.6.7 - 2026-11-27

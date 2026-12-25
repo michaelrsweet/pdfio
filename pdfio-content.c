@@ -1,4 +1,3 @@
-#define DEBUG 1
 //
 // Content helper functions for PDFio.
 //
@@ -1267,19 +1266,19 @@ pdfioContentTextMeasure(
 
       while (*s && tempptr < (temp + sizeof(temp) - 3))
       {
-	if ((*s & 0xe0) == 0xc0)
+	if ((*s & 0xe0) == 0xc0 && (s[1] & 0xc0) == 0x80)
 	{
 	  // Two-byte UTF-8
 	  ch = ((s[0] & 0x1f) << 6) | (s[1] & 0x3f);
 	  s += 2;
 	}
-	else if ((*s & 0xf0) == 0xe0)
+	else if ((*s & 0xf0) == 0xe0 && (s[1] & 0xc0) == 0x80 && (s[2] & 0xc0) == 0x80)
 	{
 	  // Three-byte UTF-8
 	  ch = ((s[0] & 0x0f) << 12) | ((s[1] & 0x3f) << 6) | (s[2] & 0x3f);
 	  s += 3;
 	}
-	else if ((*s & 0xf8) == 0xf0)
+	else if ((*s & 0xf8) == 0xf0 && (s[1] & 0xc0) == 0x80 && (s[2] & 0xc0) == 0x80 && (s[3] & 0xc0) == 0x80)
 	{
 	  // Four-byte UTF-8
 	  ch = ((s[0] & 0x07) << 18) | ((s[1] & 0x3f) << 12) | ((s[2] & 0x3f) << 6) | (s[3] & 0x3f);
