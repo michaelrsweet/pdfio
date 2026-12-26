@@ -51,7 +51,7 @@ static int	do_crypto_tests(void);
 static int	do_lzw_tests(void);
 static int	do_parser_tests(pdfio_file_t *inpdf);
 static int	do_pdfa_tests(void);
-static int	do_test_file(const char *filename, const char *outfile, int objnum, const char *password, bool decode, bool verbose);
+static int	do_test_file(const char *filename, const char *outfile, size_t objnum, const char *password, bool decode, bool verbose);
 static int	do_unit_tests(unsigned which_tests);
 static int	draw_image(pdfio_stream_t *st, const char *name, double x, double y, double w, double h, const char *label);
 static bool	error_cb(pdfio_file_t *pdf, const char *message, bool *error);
@@ -136,59 +136,58 @@ main(int  argc,				// I - Number of command-line arguments
     }
     else if (!strcmp(argv[i], "--tests"))
     {
+      size_t	j;			// Looping var
+      unsigned	test;			// Current test
+      char	*start,			// Start of test name
+		*end;			// End of test name
+
       i ++;
-      if (i < argc)
+      if (i >= argc)
       {
-        size_t		j;		// Looping var
-        unsigned	test;		// Current test
-        char		*start = argv[i],
-					// Start of test name
-			*end;		// End of test name
+        fputs("testpdfio: Missing test name(s) after '--tests'.\n", stderr);
+        return (usage(stderr));
+      }
 
-	if (!strcmp(start, "all"))
-	{
-	  // --tests all
-	  which_tests = TESTPDFIO_ALL;
-	}
-	else
-	{
-	  // --tests NAME[,...,NAME]
-	  // --tests !NAME[,...,NAME]
-	  if (*start == '!')
-	    start ++;
-	  else
-	    which_tests = 0;
+      start = argv[i];
 
-	  while (*start)
-	  {
-	    if ((end = strchr(start, ',')) != NULL)
-	      *end++ = '\0';
-	    else
-	      end = start + strlen(start) - 1;
-
-	    for (j = 0, test = 0x01; j < (sizeof(test_names) / sizeof(test_names[0])); j ++, test *= 2)
-	    {
-	      if (!strcmp(start, test_names[j]))
-	      {
-		which_tests ^= test;
-		break;
-	      }
-	    }
-
-	    if (j >= (sizeof(test_names) / sizeof(test_names[0])))
-	    {
-	      fprintf(stderr, "testpdfio: Unknown test '%s'.\n", start);
-	      return (usage(stderr));
-	    }
-
-	    start = end;
-	  }
-        }
+      if (!strcmp(start, "all"))
+      {
+	// --tests all
+	which_tests = TESTPDFIO_ALL;
       }
       else
       {
-	fputs("testpdfio: Missing tests after '--tests'.\n", stderr);
-	return (usage(stderr));
+	// --tests NAME[,...,NAME]
+	// --tests !NAME[,...,NAME]
+	if (*start == '!')
+	  start ++;
+	else
+	  which_tests = 0;
+
+	while (*start)
+	{
+	  if ((end = strchr(start, ',')) != NULL)
+	    *end++ = '\0';
+	  else
+	    end = start + strlen(start);
+
+	  for (j = 0, test = 0x01; j < (sizeof(test_names) / sizeof(test_names[0])); j ++, test *= 2)
+	  {
+	    if (!strcmp(start, test_names[j]))
+	    {
+	      which_tests ^= test;
+	      break;
+	    }
+	  }
+
+	  if (j >= (sizeof(test_names) / sizeof(test_names[0])))
+	  {
+	    fprintf(stderr, "testpdfio: Unknown test '%s'.\n", start);
+	    return (usage(stderr));
+	  }
+
+	  start = end;
+	}
       }
     }
     else if (!strcmp(argv[i], "--verbose"))
@@ -1214,7 +1213,7 @@ do_pdfa_tests(void)
 static int				// O - Exit status
 do_test_file(const char *filename,	// I - PDF filename
              const char *outfile,	// I - Output filename, if any
-             int        objnum,		// I - Object number to dump, if any
+             size_t     objnum,		// I - Object number to dump, if any
              const char *password,	// I - Password for file
              bool       decode,		// I - Decode object?
              bool       verbose)	// I - Be verbose?
@@ -1248,7 +1247,7 @@ do_test_file(const char *filename,	// I - PDF filename
       char		buffer[8192];	// Read buffer
       ssize_t		bytes;		// Bytes read
 
-      if ((obj = pdfioFileFindObj(pdf, (size_t)objnum)) == NULL)
+      if ((obj = pdfioFileFindObj(pdf, objnum)) == NULL)
       {
         puts("Not found.");
         pdfioFileClose(pdf);
