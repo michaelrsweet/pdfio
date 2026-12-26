@@ -2284,7 +2284,7 @@ load_xref(
           count  = _pdfioArrayGetSize(index_array, index_n + 1);
 	}
 
-	while (count > 0 && pdfioStreamRead(st, buffer, w_total) == w_total)
+	while (count > 0 && pdfioStreamRead(st, buffer, w_total) == (ssize_t)w_total)
 	{
 	  count --;
 
