@@ -325,7 +325,7 @@ struct _pdfio_file_s			// PDF file structure
   pdfio_dict_t	*encrypt_dict;		// De/Encryption dictionary
   pdfio_obj_t	*cgats001_obj,		// CGATS001 ICC profile object
 		*cp1252_obj,		// CP1252 font encoding object
-		*unicode_obj,		// Unicode font encoding object
+		*utf8_obj,		// UTF-8 font encoding object
 		*objstm_obj;		// Object stream object
   pdfio_dict_t	*objstm_dict;		// Object stream dictionary
   size_t	num_objstm;		// Number of objects in object stream

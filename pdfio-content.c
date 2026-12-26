@@ -108,9 +108,10 @@ static pdfio_obj_t	*copy_png(pdfio_dict_t *dict, int fd);
 #ifdef HAVE_LIBWEBP
 static pdfio_obj_t	*copy_webp(pdfio_dict_t *dict, int fd);
 #endif // HAVE_LIBWEBP
-static bool		create_cp1252(pdfio_file_t *pdf);
+static bool		create_cp1252_encoding(pdfio_file_t *pdf);
 static pdfio_obj_t	*create_font(pdfio_obj_t *file_obj, ttf_t *font, bool unicode);
 static pdfio_obj_t	*create_image(pdfio_dict_t *dict, const unsigned char *data, size_t width, size_t height, size_t depth, size_t num_colors, bool alpha);
+static bool		create_utf8_encoding(pdfio_file_t *pdf);
 
 static ssize_t		gif_get_block(pdfio_file_t *pdf, int fd, uint8_t *buffer, size_t bufsize);
 static bool		gif_read_image(pdfio_file_t *pdf, int fd, uint8_t *data, size_t width, size_t height, int *ncolors, _pdfio_gif_cmap_t cmap);
@@ -128,7 +129,6 @@ static unsigned		update_png_crc(unsigned crc, const unsigned char *buffer, size_
 #endif // !HAVE_LIBPNG
 
 static bool		write_array(pdfio_stream_t *st, pdfio_array_t *a);
-static void		write_cidchar(pdfio_stream_t *st, int num_cidmap, int *cidmap);
 static bool		write_dict(pdfio_stream_t *st, pdfio_dict_t *dict);
 static bool		write_string(pdfio_stream_t *st, bool unicode, const char *s, bool *newline);
 static bool		write_value(pdfio_stream_t *st, _pdfio_value_t *v);
@@ -1771,7 +1771,7 @@ pdfioFileCreateFontObjFromBase(
 
   if (strcmp(name, "Symbol") && strcmp(name, "ZapfDingbats"))
   {
-    if (!pdf->cp1252_obj && !create_cp1252(pdf))
+    if (!pdf->cp1252_obj && !create_cp1252_encoding(pdf))
       return (NULL);
 
     pdfioDictSetObj(dict, "Encoding", pdf->cp1252_obj);
@@ -3726,11 +3726,12 @@ copy_webp(pdfio_dict_t *dict,		// I - Image dictionary
 
 
 //
-// 'create_cp1252()' - Create the CP1252 font encoding object.
+// 'create_cp1252_encoding()' - Create the CP1252 font encoding object.
 //
 
 static bool				// O - `true` on success, `false` on failure
-create_cp1252(pdfio_file_t *pdf)	// I - PDF file
+create_cp1252_encoding(
+    pdfio_file_t *pdf)			// I - PDF file
 {
   pdfio_dict_t	*cp1252_dict;		// Encoding dictionary
 
@@ -3808,10 +3809,8 @@ create_font(pdfio_obj_t *file_obj,	// I - Font file object
   if (unicode)
   {
     // Unicode (CID) font...
-    pdfio_dict_t	*cid2gid,	// CIDToGIDMap dictionary
-			*encoding;	// Encoding dictionary
-    pdfio_obj_t		*cid2gid_obj,	// CIDToGIDMap object
-			*encoding_obj;	// Encoding object
+    pdfio_dict_t	*cid2gid;	// CIDToGIDMap dictionary
+    pdfio_obj_t		*cid2gid_obj;	// CIDToGIDMap object
     size_t		i, j,		// Looping vars
 			num_cmap;	// Number of CMap entries
     const int		*cmap;		// CMap entries
@@ -3825,8 +3824,6 @@ create_font(pdfio_obj_t *file_obj,	// I - Font file object
     pdfio_array_t	*w_array,	// Width array
 			*temp_array;	// Temporary width sub-array
     int			w0, w1;		// Widths
-    int			num_cidmap;	// Number of CID to GID map entries
-    int			cidmap[100];	// CID to GID map
 
     // Create a CIDSystemInfo mapping to Adobe UCS2 v0 (Unicode)
     if ((sidict = pdfioDictCreate(file_obj->pdf)) == NULL)
@@ -3907,67 +3904,8 @@ create_font(pdfio_obj_t *file_obj,	// I - Font file object
     free(buffer);
 
     // Encoding CMap object
-    encoding = pdfioDictCreate(file_obj->pdf);
-    pdfioDictSetName(encoding, "Type", "CMap");
-    pdfioDictSetName(encoding, "CMapName", pdfioStringCreatef(file_obj->pdf, "%s+UTF16", basefont));
-    pdfioDictSetDict(encoding, "CIDSystemInfo", sidict);
-
-#ifndef DEBUG
-    pdfioDictSetName(encoding, "Filter", "FlateDecode");
-#endif // !DEBUG
-
-    if ((encoding_obj = pdfioFileCreateObj(file_obj->pdf, encoding)) == NULL)
+    if (!file_obj->pdf->utf8_obj && !create_utf8_encoding(file_obj->pdf))
       goto done;
-
-#ifdef DEBUG
-    if ((st = pdfioObjCreateStream(encoding_obj, PDFIO_FILTER_NONE)) == NULL)
-#else
-    if ((st = pdfioObjCreateStream(encoding_obj, PDFIO_FILTER_FLATE)) == NULL)
-#endif // DEBUG
-      goto done;
-
-    pdfioStreamPrintf(st,
-		      "/CIDInit /ProcSet findresource begin\n"
-		      "12 dict begin\n"
-		      "begincmap\n"
-		      "/CIDSystemInfo<<\n"
-		      "/Registry (Adobe)\n"
-		      "/Ordering (Identity-H)\n"
-		      "/Supplement 0\n"
-		      ">> def\n"
-		      "/CMapName /%s+UTF16 def\n"
-		      "/CMapType 2 def\n"
-		      "3 begincodespacerange\n"
-		      "<0000> <D7FF>\n"
-		      "<D800DC00> <DBFFDFFF>\n"
-		      "<E000> <FFFF>\n"
-		      "endcodespacerange\n", basefont);
-
-    for (i = 0, num_cidmap = 0; i < num_cmap; i ++)
-    {
-      if (cmap[i] >= 0)
-      {
-        cidmap[num_cidmap] = (int)i;
-
-        num_cidmap ++;
-        if (num_cidmap == (int)(sizeof(cidmap) / sizeof(cidmap[0])))
-        {
-          write_cidchar(st, num_cidmap, cidmap);
-          num_cidmap = 0;
-	}
-      }
-    }
-
-    if (num_cidmap > 0)
-      write_cidchar(st, num_cidmap, cidmap);
-
-    pdfioStreamPuts(st,
-                    "endcmap\n"
-                    "CMapName currentdict /CMap defineresource pop\n"
-                    "end\n"
-                    "end\n");
-
-    pdfioStreamClose(st);
 
     // Create a CIDFontType2 dictionary for the Unicode font...
     if ((type2 = pdfioDictCreate(file_obj->pdf)) == NULL)
@@ -4052,7 +3990,7 @@ create_font(pdfio_obj_t *file_obj,	// I - Font file object
     pdfioDictSetName(dict, "Subtype", "Type0");
     pdfioDictSetName(dict, "BaseFont", basefont);
     pdfioDictSetArray(dict, "DescendantFonts", descendants);
-    pdfioDictSetObj(dict, "Encoding", encoding_obj);
+    pdfioDictSetObj(dict, "Encoding", file_obj->pdf->utf8_obj);
 
     if ((obj = pdfioFileCreateObj(file_obj->pdf, dict)) != NULL)
       pdfioObjClose(obj);
@@ -4063,7 +4001,7 @@ create_font(pdfio_obj_t *file_obj,	// I - Font file object
     int			ch;		// Character
     pdfio_array_t	*w_array;	// Widths array
 
-    if (ttfGetMaxChar(font) >= 255 && !file_obj->pdf->cp1252_obj && !create_cp1252(file_obj->pdf))
+    if (ttfGetMaxChar(font) >= 255 && !file_obj->pdf->cp1252_obj && !create_cp1252_encoding(file_obj->pdf))
       goto done;
 
     // Create a TrueType font object...
@@ -4288,6 +4226,127 @@ create_image(
   pdfioStreamClose(st);
 
   return (obj);
+}
+
+
+//
+// 'create_utf8_encoding()' - Create the UTF-8 font encoding object.
+//
+
+static bool				// O - `true` on success, `false` on failure
+create_utf8_encoding(pdfio_file_t *pdf)	// I - PDF file
+{
+  int			i, j;		// Looping vars
+  pdfio_dict_t		*sidict,	// CIDSystemInfo dictionary
+			*utf8_dict;	// Encoding dictionary
+  pdfio_stream_t	*st;		// CMap stream
+  int			num_cidranges;	// Number of CID ranges
+  struct _pdfio_cidrange_s
+  {
+    char		prefix[8];	// Prefix string
+    int			start;		// Start CID
+  }			cidranges[100],	// CID ranges
+			*cidrange;	// Current CID range
+
+
+  if ((sidict = pdfioDictCreate(pdf)) == NULL)
+    return (false);
+
+  pdfioDictSetString(sidict, "Registry", "Adobe");
+  pdfioDictSetString(sidict, "Ordering", "Identity-H");
+  pdfioDictSetNumber(sidict, "Supplement", 0);
+
+  if ((utf8_dict = pdfioDictCreate(pdf)) == NULL)
+    return (false);
+
+  pdfioDictSetName(utf8_dict, "Type", "CMap");
+  pdfioDictSetName(utf8_dict, "CMapName", "UTF8");
+  pdfioDictSetDict(utf8_dict, "CIDSystemInfo", sidict);
+#ifndef DEBUG
+  pdfioDictSetName(utf8_dict, "Filter", "FlateDecode");
+#endif // !DEBUG
+
+  if ((pdf->utf8_obj = pdfioFileCreateObj(pdf, utf8_dict)) == NULL)
+    return (false);
+
+#ifdef DEBUG
+  if ((st = pdfioObjCreateStream(pdf->utf8_obj, PDFIO_FILTER_NONE)) == NULL)
+#else
+  if ((st = pdfioObjCreateStream(pdf->utf8_obj, PDFIO_FILTER_FLATE)) == NULL)
+#endif // DEBUG
+    return (false);
+
+  pdfioStreamPuts(st,
+		  "/CIDInit /ProcSet findresource begin\n"
+		  "12 dict begin\n"
+		  "begincmap\n"
+		  "/CIDSystemInfo<<\n"
+		  "/Registry (Adobe)\n"
+		  "/Ordering (Identity-H)\n"
+		  "/Supplement 0\n"
+		  ">> def\n"
+		  "/CMapName /UTF8 def\n"
+		  "/CMapType 2 def\n"
+		  "4 begincodespacerange\n"
+		  "<00> <7F>\n"
+		  "<C080> <DFBF>\n"
+		  "<E08080> <EFBFBF>\n"
+		  "<F0808080> <F7BFBFBF>\n"
+		  "endcodespacerange\n");
+
+  // ASCII range
+  pdfioStreamPuts(st,
+		  "1 begincidrange\n"
+		  "<20> <7E> 32\n"
+		  "endcidrange\n");
+
+  // UTF-8 ranges
+  for (i = 0x80, num_cidranges = 0, cidrange = cidranges; i < TTF_FONT_MAX_CHAR; i += 64)
+  {
+    // Set the UTF-8 prefix for this range of 64 characters...
+    if (i < 0x800)
+      snprintf(cidrange->prefix, sizeof(cidrange->prefix), "%02X", 0xc0 + (i >> 6));
+    else if (i < 0x10000)
+      snprintf(cidrange->prefix, sizeof(cidrange->prefix), "%02X%02X", 0xe0 + (i >> 12), 0x80 + ((i >> 6) & 0x3f));
+    else
+      snprintf(cidrange->prefix, sizeof(cidrange->prefix), "%02X%02X%02X", 0xf0 + (i >> 18), 0x80 + ((i >> 12) & 0x3f), 0x80 + ((i >> 6) & 0x3f));
+
+    cidrange->start = i;
+
+    num_cidranges ++;
+    cidrange ++;
+
+    if (num_cidranges >= (int)(sizeof(cidranges) / sizeof(cidranges[0])))
+    {
+      // Write this block of UTF-8 CID ranges...
+      pdfioStreamPrintf(st, "%d begincidrange\n", num_cidranges);
+      for (j = 0, cidrange = cidranges; j < num_cidranges; j ++, cidrange ++)
+        pdfioStreamPrintf(st, "<%s80> <%sBF> %d\n", cidrange->prefix, cidrange->prefix, cidrange->start);
+      pdfioStreamPuts(st, "endcidrange\n");
+
+      num_cidranges = 0;
+      cidrange      = cidranges;
+    }
+  }
+
+  if (num_cidranges > 0)
+  {
+    // Write the final block of UTF-8 CID ranges...
+    pdfioStreamPrintf(st, "%d begincidrange\n", num_cidranges);
+    for (j = 0, cidrange = cidranges; j < num_cidranges; j ++, cidrange ++)
+      pdfioStreamPrintf(st, "<%s80> <%sBF> %d\n", cidrange->prefix, cidrange->prefix, cidrange->start);
+    pdfioStreamPuts(st, "endcidrange\n");
+  }
+
+  pdfioStreamPuts(st,
+		  "endcmap\n"
+		  "CMapName currentdict /CMap defineresource pop\n"
+		  "end\n"
+		  "end\n");
+
+  pdfioStreamClose(st);
+
+  return (true);
 }
 
 
@@ -4623,39 +4682,6 @@ write_array(pdfio_stream_t *st,		// I - Stream
 
 
 //
-// 'write_cidchar()' - Write CID chars for a CMap.
-//
-
-static void
-write_cidchar(
-    pdfio_stream_t *st,			// I - Output stream
-    int            num_cidmap,		// I - Number of CID map entries
-    int            *cidmap)		// I - CID map entries
-{
-  int	i;				// Looping var
-
-
-  pdfioStreamPrintf(st, "%d begincidchar\n", num_cidmap);
-
-  for (i = 0; i < num_cidmap; i ++)
-  {
-    if (cidmap[i] >= 0x10000)
-    {
-      int temp = cidmap[i] - 0x10000;
-
-      pdfioStreamPrintf(st, "<%04x%04x> %d\n", 0xd800 | (temp >> 10), 0xdc00 | (temp & 0x03ff), cidmap[i]);
-    }
-    else
-    {
-      pdfioStreamPrintf(st, "<%04x> %d\n", cidmap[i], cidmap[i]);
-    }
-  }
-
-  pdfioStreamPuts(st, "endcidchar\n");
-}
-
-
-//
 // 'write_dict()' - Write a dictionary value.
 //
 
@@ -4701,7 +4727,7 @@ write_string(pdfio_stream_t *st,	// I - Stream
 
 
   // Start the string...
-  if (!pdfioStreamPuts(st, unicode ? "<" : "("))
+  if (!pdfioStreamPuts(st, "("))
     return (false);
 
   // Loop through the string, handling UTF-8 as needed...
@@ -4742,65 +4768,68 @@ write_string(pdfio_stream_t *st,	// I - Stream
     else
       ch = *ptr & 255;
 
-    if (unicode)
+    // Write a one-byte character...
+    if (ch == '(' || ch == ')' || ch == '\\')
     {
-      // Write UTF-16 in hex...
-      if (ch < 0x10000)
+      if (!pdfioStreamPrintf(st, "\\%c", ch))
+	return (false);
+    }
+    else if (ch < ' ')
+    {
+      if (!pdfioStreamPrintf(st, "\\%03o", ch))
+	return (false);
+    }
+    else if (unicode)
+    {
+      // Write optimal UTF-8 sequence...
+      if (ch < 0x80)
       {
-	// Two-byte UTF-16
-	if (!pdfioStreamPrintf(st, "%04X", ch))
-	  return (false);
+        // 1 byte ASCII
+        pdfioStreamPutChar(st, ch);
+      }
+      else if (ch < 0x800)
+      {
+        // 2-byte UTF-8
+        pdfioStreamPrintf(st, "%c%c", 0xc0 | (ch >> 6), 0x80 | (ch & 0x3f));
+      }
+      else if (ch < 0x10000)
+      {
+        // 3-byte UTF-8
+        pdfioStreamPrintf(st, "%c%c%c", 0xe0 | (ch >> 12), 0x80 | ((ch >> 6) & 0x3f), 0x80 | (ch & 0x3f));
       }
       else
       {
-	// Four-byte UTF-16
-	ch -= 0x10000;
-
-	if (!pdfioStreamPrintf(st, "%04X%04X", 0xd800 | ((ch >> 10) & 0x03ff), 0xdc00 | (ch & 0x03ff)))
-	  return (false);
+        // 4-byte UTF-8
+        pdfioStreamPrintf(st, "%c%c%c%c", 0xf0 | (ch >> 18), 0x80 | ((ch >> 12) & 0x3f), 0x80 | ((ch >> 6) & 0x3f), 0x80 | (ch & 0x3f));
       }
     }
     else
     {
-      // Write a one-byte character...
-      if (ch == '(' || ch == ')' || ch == '\\')
+      // Non-escaped character...
+      if (ch > 255)
       {
-        if (!pdfioStreamPrintf(st, "\\%c", ch))
-          return (false);
-      }
-      else if (ch < ' ')
-      {
-	if (!pdfioStreamPrintf(st, "\\%03o", ch))
-	  return (false);
-      }
-      else
-      {
-        // Non-escaped character...
-        if (ch > 255)
+	// Try mapping from Unicode to CP1252...
+	size_t i;			// Looping var
+
+	for (i = 0; i < (sizeof(_pdfio_cp1252) / sizeof(_pdfio_cp1252[0])); i ++)
 	{
-	  // Try mapping from Unicode to CP1252...
-	  size_t i;			// Looping var
-
-	  for (i = 0; i < (sizeof(_pdfio_cp1252) / sizeof(_pdfio_cp1252[0])); i ++)
+	  if (ch == _pdfio_cp1252[i])
 	  {
-	    if (ch == _pdfio_cp1252[i])
-	    {
-	      ch = (int)i + 128;
-	      break;
-	    }
+	    ch = (int)i + 128;
+	    break;
 	  }
-
-	  if (ch > 255)
-	    ch = '?';			// Unsupported chars map to ?
 	}
 
-        // Write the character...
-        pdfioStreamPutChar(st, ch);
+	if (ch > 255)
+	  ch = '?';			// Unsupported chars map to ?
       }
+
+      // Write the character...
+      pdfioStreamPutChar(st, ch);
     }
   }
 
-  return (pdfioStreamPuts(st, unicode ? ">" : ")"));
+  return (pdfioStreamPuts(st, ")"));
 }
 
 
