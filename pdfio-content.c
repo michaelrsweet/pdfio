@@ -3918,7 +3918,7 @@ create_font(pdfio_obj_t *file_obj,	// I - Font file object
     // ToUnicode mapping object
     to_unicode = pdfioDictCreate(file_obj->pdf);
     pdfioDictSetName(to_unicode, "Type", "CMap");
-    pdfioDictSetName(to_unicode, "CMapName", "Base-UTF16");
+    pdfioDictSetName(to_unicode, "CMapName", "UTF16");
     pdfioDictSetDict(to_unicode, "CIDSystemInfo", sidict);
 
 #ifndef DEBUG
@@ -3941,10 +3941,10 @@ create_font(pdfio_obj_t *file_obj,	// I - Font file object
 		    "begincmap\n"
 		    "/CIDSystemInfo<<\n"
 		    "/Registry (Adobe)\n"
-		    "/Ordering (UCS)\n"
+		    "/Ordering (Identity)\n"
 		    "/Supplement 0\n"
 		    ">> def\n"
-		    "/CMapName /Base-UTF16 def\n"
+		    "/CMapName /UTF16 def\n"
 		    "/CMapType 2 def\n"
 		    "3 begincodespacerange\n"
 		    "<0000> <D7FF>\n"
@@ -4660,7 +4660,7 @@ write_string(pdfio_stream_t *st,	// I - Stream
 
 
   // Start the string...
-  if (!pdfioStreamPuts(st, unicode ? "<FEFF" : "("))
+  if (!pdfioStreamPuts(st, unicode ? "<" : "("))
     return (false);
 
   // Loop through the string, handling UTF-8 as needed...

@@ -29,14 +29,30 @@
 
 
 //
+// Constants...
+//
+
+#define TESTPDFIO_BASIC		0x01	// Basic PDF file tests
+#define TESTPDFIO_CORE		0x02	// Core value/container tests
+#define TESTPDFIO_CRYPTO	0x04	// Core cryptographic primitive tests
+#define TESTPDFIO_EXTENDED	0x08	// Extended PDF file tests (RC4+AES+passwords)
+#define TESTPDFIO_LZW		0x10	// LZW decoder tests
+#define TESTPDFIO_PARSER	0x20	// Low-level parser tests
+#define TESTPDFIO_PDFA		0x40	// PDF/A file tests
+#define TESTPDFIO_ALL		0x7f	// All tests
+
+
+//
 // Local functions...
 //
 
+static int	do_core_tests(pdfio_file_t *inpdf);
 static int	do_crypto_tests(void);
 static int	do_lzw_tests(void);
+static int	do_parser_tests(pdfio_file_t *inpdf);
 static int	do_pdfa_tests(void);
 static int	do_test_file(const char *filename, const char *outfile, int objnum, const char *password, bool decode, bool verbose);
-static int	do_unit_tests(void);
+static int	do_unit_tests(unsigned which_tests);
 static int	draw_image(pdfio_stream_t *st, const char *name, double x, double y, double w, double h, const char *label);
 static bool	error_cb(pdfio_file_t *pdf, const char *message, bool *error);
 static bool	iterate_cb(pdfio_dict_t *dict, const char *key, void *cb_data);
@@ -74,80 +90,204 @@ int					// O - Exit status
 main(int  argc,				// I - Number of command-line arguments
      char *argv[])			// I - Command-line arguments
 {
-  int		ret = 0;		// Return value
-
-
-  if (argc > 1)
-  {
-    int		i;			// Looping var
-    const char	*password = NULL;	// Password
-    bool	decode = false,		// Decode object stream?
+  int		i;			// Looping var
+  const char	*infile = NULL,		// Input file, if any
+		*outfile = NULL,	// Output file, if any
+		*password = NULL;	// Password, if any
+  size_t	obj_number = 0;		// Object number, if any
+  bool		decode = false,		// Decode object stream?
 		verbose = false;	// Be verbose?
+  unsigned	which_tests = TESTPDFIO_ALL;
+					// Which tests to perform?
+  static const char * const test_names[] =
+  {					// Names of tests
+    "basic",
+    "core",
+    "crypto",
+    "extended",
+    "lzw",
+    "parser",
+    "pdfa"
+  };
 
-    for (i = 1; i < argc; i ++)
+
+  for (i = 1; i < argc; i ++)
+  {
+    if (!strcmp(argv[i], "--decode"))
     {
-      if (!strcmp(argv[i], "--decode"))
+      decode = true;
+    }
+    else if (!strcmp(argv[i], "--help"))
+    {
+      return (usage(stdout));
+    }
+    else if (!strcmp(argv[i], "--password"))
+    {
+      i ++;
+      if (i < argc)
       {
-        decode = true;
-      }
-      else if (!strcmp(argv[i], "--help"))
-      {
-        return (usage(stdout));
-      }
-      else if (!strcmp(argv[i], "--password"))
-      {
-        i ++;
-        if (i < argc)
-        {
-          password = argv[i];
-        }
-        else
-        {
-          fputs("testpdfio: Missing password after '--password'.\n", stderr);
-          return (usage(stderr));
-        }
-      }
-      else if (!strcmp(argv[i], "--verbose"))
-      {
-        verbose = true;
-      }
-      else if (argv[i][0] == '-')
-      {
-        fprintf(stderr, "testpdfio: Unknown option '%s'.\n", argv[i]);
-        return (usage(stderr));
-      }
-      else if ((i + 1) < argc && isdigit(argv[i + 1][0] & 255))
-      {
-        // filename.pdf object-number
-        if (do_test_file(argv[i], /*outfile*/NULL, atoi(argv[i + 1]), password, decode, verbose))
-	  ret = 1;
-
-	i ++;
+	password = argv[i];
       }
       else
       {
-        if (do_test_file(argv[i], argv[i + 1], /*objnum*/0, password, decode, verbose))
-          ret = 1;
-
-        if (argv[i + 1])
-          i ++;
+	fputs("testpdfio: Missing password after '--password'.\n", stderr);
+	return (usage(stderr));
       }
+    }
+    else if (!strcmp(argv[i], "--tests"))
+    {
+      i ++;
+      if (i < argc)
+      {
+        size_t		j;		// Looping var
+        unsigned	test;		// Current test
+        char		*start = argv[i],
+					// Start of test name
+			*end;		// End of test name
+
+	if (!strcmp(start, "all"))
+	{
+	  // --tests all
+	  which_tests = TESTPDFIO_ALL;
+	}
+	else
+	{
+	  // --tests NAME[,...,NAME]
+	  // --tests !NAME[,...,NAME]
+	  if (*start == '!')
+	    start ++;
+	  else
+	    which_tests = 0;
+
+	  while (*start)
+	  {
+	    if ((end = strchr(start, ',')) != NULL)
+	      *end++ = '\0';
+	    else
+	      end = start + strlen(start) - 1;
+
+	    for (j = 0, test = 0x01; j < (sizeof(test_names) / sizeof(test_names[0])); j ++, test *= 2)
+	    {
+	      if (!strcmp(start, test_names[j]))
+	      {
+		which_tests ^= test;
+		break;
+	      }
+	    }
+
+	    if (j >= (sizeof(test_names) / sizeof(test_names[0])))
+	    {
+	      fprintf(stderr, "testpdfio: Unknown test '%s'.\n", start);
+	      return (usage(stderr));
+	    }
+
+	    start = end;
+	  }
+        }
+      }
+      else
+      {
+	fputs("testpdfio: Missing tests after '--tests'.\n", stderr);
+	return (usage(stderr));
+      }
+    }
+    else if (!strcmp(argv[i], "--verbose"))
+    {
+      verbose = true;
+    }
+    else if (argv[i][0] == '-')
+    {
+      // Unknown option
+      fprintf(stderr, "testpdfio: Unknown option '%s'.\n", argv[i]);
+      return (usage(stderr));
+    }
+    else if (infile == NULL)
+    {
+      // INPUT-FILE.pdf
+      infile = argv[i];
+    }
+    else if (isdigit(argv[i][0] & 255))
+    {
+      // OBJECT-NUMBER
+      obj_number = strtoul(argv[i], NULL, 10);
+    }
+    else if (outfile == NULL)
+    {
+      // OUTPUT-FILE.pdf
+      outfile = argv[i];
+    }
+    else
+    {
+      // Unknown argument
+      fprintf(stderr, "testpdfio: Unknown argument '%s'.\n", argv[i]);
+      return (usage(stderr));
+    }
+  }
+
+  // Show file information or do unit tests...
+  if (infile)
+    return (do_test_file(infile, outfile, obj_number, password, decode, verbose));
+
+  fprintf(stderr, "testpdfio: Test locale is \"%s\".\n", setlocale(LC_ALL, getenv("LANG")));
+
+#if _WIN32
+  // Windows puts executables in Platform/Configuration subdirs...
+  if (!_access("../../testfiles", 0))
+    _chdir("../..");
+#endif // _WIN32
+
+  return (do_unit_tests(which_tests));
+}
+
+
+//
+// 'do_core_tests()' - Do core value/container tests.
+//
+
+static int				// O - 0 on success, 1 on error
+do_core_tests(pdfio_file_t *inpdf)	// I - Input PDF file
+{
+  int			status = 0;	// Return status
+  pdfio_dict_t		*dict;		// Test dictionary
+  int			count = 0;	// Number of key/value pairs
+
+
+  // Test dictionary APIs
+  testBegin("pdfioDictCreate");
+  if ((dict = pdfioDictCreate(inpdf)) != NULL)
+  {
+    testEnd(true);
+
+    testBegin("pdfioDictSet*");
+    if (pdfioDictSetBoolean(dict, "Boolean", true) && pdfioDictSetName(dict, "Name", "Name") && pdfioDictSetNumber(dict, "Number", 42.0) && pdfioDictSetString(dict, "String", "String"))
+    {
+      testEnd(true);
+    }
+    else
+    {
+      testEnd(false);
+      status = 1;
+    }
+
+    testBegin("pdfioDictIterateKeys");
+    pdfioDictIterateKeys(dict, iterate_cb, &count);
+    if (count == 4)
+    {
+      testEnd(true);
+    }
+    else
+    {
+      testEndMessage(false, "got %d, expected 4", count);
+      status = 1;
     }
   }
   else
   {
-    fprintf(stderr, "testpdfio: Test locale is \"%s\".\n", setlocale(LC_ALL, getenv("LANG")));
-
-#if _WIN32
-    // Windows puts executables in Platform/Configuration subdirs...
-    if (!_access("../../testfiles", 0))
-      _chdir("../..");
-#endif // _WIN32
-
-    ret = do_unit_tests();
+    testEnd(false);
+    status = 1;
   }
 
-  return (ret);
+  return (status);
 }
 
 
@@ -491,264 +631,16 @@ do_lzw_tests(void)
 
 
 //
-// 'do_pdfa_tests()' - Run PDF/A generation and compliance tests.
+// 'do_parser_tests()' - Do low-level parser tests.
 //
 
 static int				// O - 0 on success, 1 on error
-do_pdfa_tests(void)
+do_parser_tests(pdfio_file_t *inpdf)	// I - Input PDF file
 {
-  int		status = 0;		// Overall status
-  pdfio_file_t	*pdf;			// PDF file for encryption test
-  bool		error = false;		// Error flag
-
-
-  // Test creation of files using various PDF/A standards
-  status |= write_pdfa_file("testfiles/testpdfio-pdfa-1a.pdf", "PDF/A-1a");
-  status |= write_pdfa_file("testfiles/testpdfio-pdfa-1b.pdf", "PDF/A-1b");
-  status |= write_pdfa_file("testfiles/testpdfio-pdfa-2a.pdf", "PDF/A-2a");
-  status |= write_pdfa_file("testfiles/testpdfio-pdfa-2b.pdf", "PDF/A-2b");
-  status |= write_pdfa_file("testfiles/testpdfio-pdfa-2u.pdf", "PDF/A-2u");
-  status |= write_pdfa_file("testfiles/testpdfio-pdfa-3a.pdf", "PDF/A-3a");
-  status |= write_pdfa_file("testfiles/testpdfio-pdfa-3b.pdf", "PDF/A-3b");
-  status |= write_pdfa_file("testfiles/testpdfio-pdfa-3u.pdf", "PDF/A-3u");
-  status |= write_pdfa_file("testfiles/testpdfio-pdfa-4.pdf", "PDF/A-4");
-
-  // Test that encryption is not allowed for PDF/A files
-  testBegin("pdfioFileCreate(testpdfio-pdfa-rc4.pdf)");
-  if ((pdf = pdfioFileCreate("testfiles/testpdfio-pdfa-rc4.pdf", "PDF/A-1b", /*media_box*/NULL, /*crop_box*/NULL, (pdfio_error_cb_t)error_cb, &error)) == NULL)
-  {
-    testEnd(false);
-    return (1);
-  }
-
-  testEnd(true);
-
-  testBegin("pdfioFileSetPermissions(PDFIO_ENCRYPTION_RC4_128)");
-  if (pdfioFileSetPermissions(pdf, PDFIO_PERMISSION_ALL, PDFIO_ENCRYPTION_RC4_128, "owner", "user"))
-  {
-    testEndMessage(false, "incorrectly allowed encryption");
-    status = 1;
-  }
-  else
-  {
-    testEndMessage(true, "correctly prevented encryption");
-  }
-
-  pdfioFileClose(pdf);
-
-  return (status);
-}
-
-
-//
-// 'do_test_file()' - Try loading a PDF file and listing pages and objects.
-//
-
-static int				// O - Exit status
-do_test_file(const char *filename,	// I - PDF filename
-             const char *outfile,	// I - Output filename, if any
-             int        objnum,		// I - Object number to dump, if any
-             const char *password,	// I - Password for file
-             bool       decode,		// I - Decode object?
-             bool       verbose)	// I - Be verbose?
-{
-  int		status = 0;		// Exit status
-  bool		error = false;		// Have we shown an error yet?
-  pdfio_file_t	*pdf,			// PDF file
-		*outpdf;		// Output PDF file, if any
-  size_t	n,			// Object/page index
-		num_objs,		// Number of objects
-		num_pages;		// Number of pages
-  pdfio_obj_t	*obj;			// Object
-  pdfio_dict_t	*dict;			// Object dictionary
-
-
-  // Try opening the file...
-  if (!objnum)
-  {
-    if (outfile)
-      testBegin("%s -> %s", filename, outfile);
-    else
-      testBegin("pdfioFileOpen(%s)", filename);
-  }
-
-  if ((pdf = pdfioFileOpen(filename, password_cb, (void *)password, (pdfio_error_cb_t)error_cb, &error)) != NULL)
-  {
-    if (objnum)
-    {
-      const char	*filter;	// Stream filter
-      pdfio_stream_t	*st;		// Stream
-      char		buffer[8192];	// Read buffer
-      ssize_t		bytes;		// Bytes read
-
-      if ((obj = pdfioFileFindObj(pdf, (size_t)objnum)) == NULL)
-      {
-        puts("Not found.");
-        pdfioFileClose(pdf);
-        return (1);
-      }
-
-      if ((dict = pdfioObjGetDict(obj)) == NULL)
-      {
-        _pdfioValueDebug(&obj->value, stdout);
-	putchar('\n');
-        pdfioFileClose(pdf);
-        return (0);
-      }
-
-      filter = pdfioDictGetName(dict, "Filter");
-
-      if ((st = pdfioObjOpenStream(obj, decode || (filter && !strcmp(filter, "FlateDecode")))) == NULL)
-      {
-        _pdfioValueDebug(&obj->value, stdout);
-	putchar('\n');
-        pdfioFileClose(pdf);
-        return (0);
-      }
-
-      while ((bytes = pdfioStreamRead(st, buffer, sizeof(buffer))) > 0)
-        fwrite(buffer, 1, (size_t)bytes, stdout);
-
-      pdfioStreamClose(st);
-      pdfioFileClose(pdf);
-
-      return (0);
-    }
-    else
-    {
-      if (outfile)
-      {
-        if (!access(outfile, 0))
-        {
-          testEndMessage(false, "output file already exists");
-          pdfioFileClose(pdf);
-	  return (1);
-        }
-
-        // Copy pages to the output file...
-        if ((outpdf = pdfioFileCreate(outfile, pdfioFileGetVersion(pdf), /*media_box*/NULL, /*crop_box*/NULL, (pdfio_error_cb_t)error_cb, &error)) != NULL)
-        {
-          for (n = 0, num_pages = pdfioFileGetNumPages(pdf); n < num_pages; n ++)
-          {
-	    if (!pdfioPageCopy(outpdf, pdfioFileGetPage(pdf, n)))
-	    {
-	      status = 1;
-	      break;
-	    }
-          }
-
-          pdfioFileClose(outpdf);
-          testEnd(true);
-        }
-      }
-      else
-      {
-	// Show basic stats...
-	num_objs  = pdfioFileGetNumObjs(pdf);
-	num_pages = pdfioFileGetNumPages(pdf);
-
-	testEndMessage(true, "PDF %s, %d pages, %d objects", pdfioFileGetVersion(pdf), (int)num_pages, (int)num_objs);
-
-	if (verbose)
-	{
-	  // Show a summary of each page...
-	  for (n = 0; n < num_pages; n ++)
-	  {
-	    testBegin("pdfioFileGetPage(%u)", (unsigned)n);
-
-	    if ((obj = pdfioFileGetPage(pdf, n)) != NULL)
-	    {
-	      pdfio_rect_t	media_box;
-					// MediaBox value
-	      pdfio_stream_t	*st;	// Page content stream
-
-	      memset(&media_box, 0, sizeof(media_box));
-	      pdfioPageGetRect(obj, "MediaBox", &media_box);
-
-	      if ((st = pdfioPageOpenStream(obj, /*number*/0, /*decode*/true)) != NULL)
-	      {
-	        char	buffer[8192];	// Content buffer
-	        ssize_t	bytes;		// Number of bytes read
-	        size_t	length = 0;	// Content length
-
-	        while ((bytes = pdfioStreamRead(st, buffer, sizeof(buffer))) > 0)
-	          length += (size_t)bytes;
-
-	        pdfioStreamClose(st);
-
-		testEndMessage(true, "page #%d/obj %d is %gx%g, content is %lu bytes", (int)n + 1, (int)pdfioObjGetNumber(obj), media_box.x2, media_box.y2, (unsigned long)length);
-	      }
-	      else
-	      {
-	        testEndMessage(false, "page #%d/obj %d is %gx%g, unable to open content stream", (int)n + 1, (int)pdfioObjGetNumber(obj), media_box.x2, media_box.y2);
-	        status = 1;
-	      }
-	    }
-	    else
-	    {
-	      testEnd(false);
-	      status = 1;
-	    }
-	  }
-
-	  // Show the associated value with each object...
-	  for (n = 0; n < num_objs; n ++)
-	  {
-	    testBegin("pdfioFileGetObj(%u)", (unsigned)n);
-
-	    if ((obj = pdfioFileGetObj(pdf, n)) != NULL)
-	    {
-	      dict = pdfioObjGetDict(obj);
-
-	      testEndMessage(true, "%u %u obj dict=%p/%lu pairs", (unsigned)pdfioObjGetNumber(obj), (unsigned)pdfioObjGetGeneration(obj), (void *)dict, dict ? (unsigned long)dict->num_pairs : 0UL);
-	      fputs("        ", stderr);
-	      _pdfioValueDebug(&obj->value, stderr);
-	      fputs("\n", stderr);
-	    }
-	    else
-	    {
-	      testEnd(false);
-	      status = 1;
-	    }
-	  }
-	}
-      }
-    }
-
-    // Close the file and return success...
-    pdfioFileClose(pdf);
-    return (status);
-  }
-  else
-  {
-    // Error message will already be displayed so just indicate failure...
-    if (!objnum)
-      testEnd(false);
-
-    return (1);
-  }
-}
-
-
-//
-// 'do_unit_tests()' - Do unit tests.
-//
-
-static int				// O - Exit status
-do_unit_tests(void)
-{
-  pdfio_file_t		*inpdf,		// Input PDF file
-			*outpdf;	// Output PDF file
-  int			outfd;		// Output file descriptor
-  bool			error = false;	// Error callback data
+  int			status = 0;	// Overall status
   _pdfio_token_t	tb;		// Token buffer
   const char		*s;		// String buffer
   _pdfio_value_t	value;		// Value
-  size_t		first_image,	// First image object
-			num_pages;	// Number of pages written
-  char			temppdf[1024];	// Temporary PDF file
-  pdfio_dict_t		*dict;		// Test dictionary
-  int			count = 0;	// Number of key/value pairs
   static const char	*complex_dict =	// Complex dictionary value
     "<</Annots 5457 0 R/Contents 5469 0 R/CropBox[0 0 595.4 842]/Group 725 0 R"
     "/MediaBox[0 0 595.4 842]/Parent 23513 0 R/Resources<</ColorSpace<<"
@@ -1203,6 +1095,325 @@ do_unit_tests(void)
     ">\nendobj\n";
 
 
+  // Test the value parsers for edge cases...
+  testBegin("_pdfioValueRead(complex_dict)");
+  s = complex_dict;
+  _pdfioTokenInit(&tb, inpdf, (_pdfio_tconsume_cb_t)token_consume_cb, (_pdfio_tpeek_cb_t)token_peek_cb, (void *)&s);
+  if (_pdfioValueRead(inpdf, NULL, &tb, &value, 0))
+  {
+    // TODO: Check value...
+    testEnd(true);
+    _pdfioValueDebug(&value, stdout);
+  }
+  else
+  {
+    status = 1;
+  }
+
+  // Test the value parsers for edge cases...
+  testBegin("_pdfioValueRead(cid_dict)");
+  s = cid_dict;
+  _pdfioTokenInit(&tb, inpdf, (_pdfio_tconsume_cb_t)token_consume_cb, (_pdfio_tpeek_cb_t)token_peek_cb, (void *)&s);
+  if (_pdfioValueRead(inpdf, NULL, &tb, &value, 0))
+  {
+    // TODO: Check value...
+    testEnd(true);
+    _pdfioValueDebug(&value, stdout);
+  }
+  else
+  {
+    status = 1;
+  }
+
+  // Test that octal-escaped nul bytes in a literal string are preserved...
+  testBegin("_pdfioValueRead(nul_string)");
+  s = nul_string;
+  _pdfioTokenInit(&tb, inpdf, (_pdfio_tconsume_cb_t)token_consume_cb, (_pdfio_tpeek_cb_t)token_peek_cb, (void *)&s);
+  if (!_pdfioValueRead(inpdf, NULL, &tb, &value, 0))
+  {
+    status = 1;
+  }
+  else if (value.type != PDFIO_VALTYPE_BINARY)
+  {
+    testEndMessage(false, "got type %d, expected PDFIO_VALTYPE_BINARY", (int)value.type);
+    status = 1;
+  }
+  else if (value.value.binary.datalen != sizeof(nul_bytes))
+  {
+    testEndMessage(false, "got %u bytes, expected %u", (unsigned)value.value.binary.datalen, (unsigned)sizeof(nul_bytes));
+    status = 1;
+  }
+  else if (memcmp(value.value.binary.data, nul_bytes, sizeof(nul_bytes)))
+  {
+    testEndMessage(false, "got <%02X%02X%02X%02X%02X%02X>, expected <%02X%02X%02X%02X%02X%02X>", value.value.binary.data[0], value.value.binary.data[1], value.value.binary.data[2], value.value.binary.data[3], value.value.binary.data[4], value.value.binary.data[5], nul_bytes[0], nul_bytes[1], nul_bytes[2], nul_bytes[3], nul_bytes[4], nul_bytes[5]);
+    status = 1;
+  }
+  else
+  {
+    testEnd(true);
+  }
+
+  return (status);
+}
+
+
+//
+// 'do_pdfa_tests()' - Run PDF/A generation and compliance tests.
+//
+
+static int				// O - 0 on success, 1 on error
+do_pdfa_tests(void)
+{
+  int		status = 0;		// Overall status
+  pdfio_file_t	*pdf;			// PDF file for encryption test
+  bool		error = false;		// Error flag
+
+
+  // Test creation of files using various PDF/A standards
+  status |= write_pdfa_file("testfiles/testpdfio-pdfa-1a.pdf", "PDF/A-1a");
+  status |= write_pdfa_file("testfiles/testpdfio-pdfa-1b.pdf", "PDF/A-1b");
+  status |= write_pdfa_file("testfiles/testpdfio-pdfa-2a.pdf", "PDF/A-2a");
+  status |= write_pdfa_file("testfiles/testpdfio-pdfa-2b.pdf", "PDF/A-2b");
+  status |= write_pdfa_file("testfiles/testpdfio-pdfa-2u.pdf", "PDF/A-2u");
+  status |= write_pdfa_file("testfiles/testpdfio-pdfa-3a.pdf", "PDF/A-3a");
+  status |= write_pdfa_file("testfiles/testpdfio-pdfa-3b.pdf", "PDF/A-3b");
+  status |= write_pdfa_file("testfiles/testpdfio-pdfa-3u.pdf", "PDF/A-3u");
+  status |= write_pdfa_file("testfiles/testpdfio-pdfa-4.pdf", "PDF/A-4");
+
+  // Test that encryption is not allowed for PDF/A files
+  testBegin("pdfioFileCreate(testpdfio-pdfa-rc4.pdf)");
+  if ((pdf = pdfioFileCreate("testfiles/testpdfio-pdfa-rc4.pdf", "PDF/A-1b", /*media_box*/NULL, /*crop_box*/NULL, (pdfio_error_cb_t)error_cb, &error)) == NULL)
+  {
+    testEnd(false);
+    return (1);
+  }
+
+  testEnd(true);
+
+  testBegin("pdfioFileSetPermissions(PDFIO_ENCRYPTION_RC4_128)");
+  if (pdfioFileSetPermissions(pdf, PDFIO_PERMISSION_ALL, PDFIO_ENCRYPTION_RC4_128, "owner", "user"))
+  {
+    testEndMessage(false, "incorrectly allowed encryption");
+    status = 1;
+  }
+  else
+  {
+    testEndMessage(true, "correctly prevented encryption");
+  }
+
+  pdfioFileClose(pdf);
+
+  return (status);
+}
+
+
+//
+// 'do_test_file()' - Try loading a PDF file and listing pages and objects.
+//
+
+static int				// O - Exit status
+do_test_file(const char *filename,	// I - PDF filename
+             const char *outfile,	// I - Output filename, if any
+             int        objnum,		// I - Object number to dump, if any
+             const char *password,	// I - Password for file
+             bool       decode,		// I - Decode object?
+             bool       verbose)	// I - Be verbose?
+{
+  int		status = 0;		// Exit status
+  bool		error = false;		// Have we shown an error yet?
+  pdfio_file_t	*pdf,			// PDF file
+		*outpdf;		// Output PDF file, if any
+  size_t	n,			// Object/page index
+		num_objs,		// Number of objects
+		num_pages;		// Number of pages
+  pdfio_obj_t	*obj;			// Object
+  pdfio_dict_t	*dict;			// Object dictionary
+
+
+  // Try opening the file...
+  if (!objnum)
+  {
+    if (outfile)
+      testBegin("%s -> %s", filename, outfile);
+    else
+      testBegin("pdfioFileOpen(%s)", filename);
+  }
+
+  if ((pdf = pdfioFileOpen(filename, password_cb, (void *)password, (pdfio_error_cb_t)error_cb, &error)) != NULL)
+  {
+    if (objnum)
+    {
+      const char	*filter;	// Stream filter
+      pdfio_stream_t	*st;		// Stream
+      char		buffer[8192];	// Read buffer
+      ssize_t		bytes;		// Bytes read
+
+      if ((obj = pdfioFileFindObj(pdf, (size_t)objnum)) == NULL)
+      {
+        puts("Not found.");
+        pdfioFileClose(pdf);
+        return (1);
+      }
+
+      if ((dict = pdfioObjGetDict(obj)) == NULL)
+      {
+        _pdfioValueDebug(&obj->value, stdout);
+	putchar('\n');
+        pdfioFileClose(pdf);
+        return (0);
+      }
+
+      filter = pdfioDictGetName(dict, "Filter");
+
+      if ((st = pdfioObjOpenStream(obj, decode || (filter && !strcmp(filter, "FlateDecode")))) == NULL)
+      {
+        _pdfioValueDebug(&obj->value, stdout);
+	putchar('\n');
+        pdfioFileClose(pdf);
+        return (0);
+      }
+
+      while ((bytes = pdfioStreamRead(st, buffer, sizeof(buffer))) > 0)
+        fwrite(buffer, 1, (size_t)bytes, stdout);
+
+      pdfioStreamClose(st);
+      pdfioFileClose(pdf);
+
+      return (0);
+    }
+    else
+    {
+      if (outfile)
+      {
+        if (!access(outfile, 0))
+        {
+          testEndMessage(false, "output file already exists");
+          pdfioFileClose(pdf);
+	  return (1);
+        }
+
+        // Copy pages to the output file...
+        if ((outpdf = pdfioFileCreate(outfile, pdfioFileGetVersion(pdf), /*media_box*/NULL, /*crop_box*/NULL, (pdfio_error_cb_t)error_cb, &error)) != NULL)
+        {
+          for (n = 0, num_pages = pdfioFileGetNumPages(pdf); n < num_pages; n ++)
+          {
+	    if (!pdfioPageCopy(outpdf, pdfioFileGetPage(pdf, n)))
+	    {
+	      status = 1;
+	      break;
+	    }
+          }
+
+          pdfioFileClose(outpdf);
+          testEnd(true);
+        }
+      }
+      else
+      {
+	// Show basic stats...
+	num_objs  = pdfioFileGetNumObjs(pdf);
+	num_pages = pdfioFileGetNumPages(pdf);
+
+	testEndMessage(true, "PDF %s, %d pages, %d objects", pdfioFileGetVersion(pdf), (int)num_pages, (int)num_objs);
+
+	if (verbose)
+	{
+	  // Show a summary of each page...
+	  for (n = 0; n < num_pages; n ++)
+	  {
+	    testBegin("pdfioFileGetPage(%u)", (unsigned)n);
+
+	    if ((obj = pdfioFileGetPage(pdf, n)) != NULL)
+	    {
+	      pdfio_rect_t	media_box;
+					// MediaBox value
+	      pdfio_stream_t	*st;	// Page content stream
+
+	      memset(&media_box, 0, sizeof(media_box));
+	      pdfioPageGetRect(obj, "MediaBox", &media_box);
+
+	      if ((st = pdfioPageOpenStream(obj, /*number*/0, /*decode*/true)) != NULL)
+	      {
+	        char	buffer[8192];	// Content buffer
+	        ssize_t	bytes;		// Number of bytes read
+	        size_t	length = 0;	// Content length
+
+	        while ((bytes = pdfioStreamRead(st, buffer, sizeof(buffer))) > 0)
+	          length += (size_t)bytes;
+
+	        pdfioStreamClose(st);
+
+		testEndMessage(true, "page #%d/obj %d is %gx%g, content is %lu bytes", (int)n + 1, (int)pdfioObjGetNumber(obj), media_box.x2, media_box.y2, (unsigned long)length);
+	      }
+	      else
+	      {
+	        testEndMessage(false, "page #%d/obj %d is %gx%g, unable to open content stream", (int)n + 1, (int)pdfioObjGetNumber(obj), media_box.x2, media_box.y2);
+	        status = 1;
+	      }
+	    }
+	    else
+	    {
+	      testEnd(false);
+	      status = 1;
+	    }
+	  }
+
+	  // Show the associated value with each object...
+	  for (n = 0; n < num_objs; n ++)
+	  {
+	    testBegin("pdfioFileGetObj(%u)", (unsigned)n);
+
+	    if ((obj = pdfioFileGetObj(pdf, n)) != NULL)
+	    {
+	      dict = pdfioObjGetDict(obj);
+
+	      testEndMessage(true, "%u %u obj dict=%p/%lu pairs", (unsigned)pdfioObjGetNumber(obj), (unsigned)pdfioObjGetGeneration(obj), (void *)dict, dict ? (unsigned long)dict->num_pairs : 0UL);
+	      fputs("        ", stderr);
+	      _pdfioValueDebug(&obj->value, stderr);
+	      fputs("\n", stderr);
+	    }
+	    else
+	    {
+	      testEnd(false);
+	      status = 1;
+	    }
+	  }
+	}
+      }
+    }
+
+    // Close the file and return success...
+    pdfioFileClose(pdf);
+    return (status);
+  }
+  else
+  {
+    // Error message will already be displayed so just indicate failure...
+    if (!objnum)
+      testEnd(false);
+
+    return (1);
+  }
+}
+
+
+//
+// 'do_unit_tests()' - Do unit tests.
+//
+
+static int				// O - 0 on success, 1 on error
+do_unit_tests(unsigned which_tests)	// I - Which tests to perform?
+{
+  int			status = 0;	// Return status
+  pdfio_file_t		*inpdf,		// Input PDF file
+			*outpdf;	// Output PDF file
+  int			outfd;		// Output file descriptor
+  bool			error = false;	// Error callback data
+  size_t		first_image,	// First image object
+			num_pages;	// Number of pages written
+  char			temppdf[1024];	// Temporary PDF file
+
+
   setbuf(stdout, NULL);
 
   // First open the test PDF file...
@@ -1219,283 +1430,210 @@ do_unit_tests(void)
 
   // TODO: Test for known values in this test file.
 
-  // Test dictionary APIs
-  testBegin("pdfioDictCreate");
-  if ((dict = pdfioDictCreate(inpdf)) != NULL)
-  {
-    testEnd(true);
+  // Do core value/container tests...
+  if ((which_tests & TESTPDFIO_CORE) && do_core_tests(inpdf))
+    status = 1;
 
-    testBegin("pdfioDictSet*");
-    if (pdfioDictSetBoolean(dict, "Boolean", true) && pdfioDictSetName(dict, "Name", "Name") && pdfioDictSetNumber(dict, "Number", 42.0) && pdfioDictSetString(dict, "String", "String"))
+  // Do parser tests...
+  if ((which_tests & TESTPDFIO_PARSER) && do_parser_tests(inpdf))
+    status = 1;
+
+  // Do crypto tests...
+  if ((which_tests & TESTPDFIO_CRYPTO) && do_crypto_tests())
+    status = 1;
+
+  // Do LZW tests...
+  if ((which_tests & TESTPDFIO_LZW) && do_lzw_tests())
+    status = 1;
+
+  // Create a new PDF file...
+  if ((which_tests & TESTPDFIO_BASIC))
+  {
+    testBegin("pdfioFileCreate(\"testfiles/testpdfio-out.pdf\", ...)");
+    if ((outpdf = pdfioFileCreate("testfiles/testpdfio-out.pdf", /*version*/"1.7", /*media_box*/NULL, /*crop_box*/NULL, (pdfio_error_cb_t)error_cb, &error)) != NULL)
     {
       testEnd(true);
+
+      if (write_unit_file(inpdf, "testfiles/testpdfio-out.pdf", outpdf, &num_pages, &first_image))
+	status = 1;
+      else if (read_unit_file("testfiles/testpdfio-out.pdf", num_pages, first_image, false))
+	status = 1;
+    }
+    else
+    {
+      status = 1;
+    }
+
+    // Stream a new PDF file...
+    testBegin("open(\"testfiles/testpdfio-out2.pdf)");
+
+    if ((outfd = open("testfiles/testpdfio-out2.pdf", O_CREAT | O_TRUNC | O_WRONLY | O_BINARY, 0666)) < 0)
+    {
+      testEndMessage(false, "%s", strerror(errno));
+      status = 1;
+    }
+    else
+    {
+      // Create a streamed output PDF file...
+      testBegin("pdfioFileCreateOutput(...)");
+      if ((outpdf = pdfioFileCreateOutput((pdfio_output_cb_t)output_cb, &outfd, /*version*/"1.7", /*media_box*/NULL, /*crop_box*/NULL, (pdfio_error_cb_t)error_cb, &error)) != NULL)
+      {
+	testEnd(true);
+
+	if (write_unit_file(inpdf, "testfiles/testpdfio-out2.pdf", outpdf, &num_pages, &first_image))
+	  status = 1;
+	else if (close(outfd) || read_unit_file("testfiles/testpdfio-out2.pdf", num_pages, first_image, true))
+	  status = 1;
+      }
+      else
+      {
+        status = 1;
+      }
+    }
+
+    // Create a temporary PDF file...
+    testBegin("pdfioFileCreateTemporary");
+    if ((outpdf = pdfioFileCreateTemporary(temppdf, sizeof(temppdf), /*version*/"2.0", /*media_box*/NULL, /*crop_box*/NULL, (pdfio_error_cb_t)error_cb, &error)) != NULL)
+    {
+      testEndMessage(true, "%s", temppdf);
+
+      if (write_unit_file(inpdf, "<temporary>", outpdf, &num_pages, &first_image))
+	status = 1;
+      else if (read_unit_file(temppdf, num_pages, first_image, false))
+	status = 1;
     }
     else
     {
       testEnd(false);
-      return (1);
+      status = 1;
     }
+  }
 
-    testBegin("pdfioDictIterateKeys");
-    pdfioDictIterateKeys(dict, iterate_cb, &count);
-    if (count == 4)
+  if (which_tests & TESTPDFIO_EXTENDED)
+  {
+    // Create new encrypted PDF files...
+    testBegin("pdfioFileCreate(\"testfiles/testpdfio-rc4.pdf\", ...)");
+    if ((outpdf = pdfioFileCreate("testfiles/testpdfio-rc4.pdf", /*version*/"2.0", /*media_box*/NULL, /*crop_box*/NULL, (pdfio_error_cb_t)error_cb, &error)) != NULL)
     {
       testEnd(true);
+
+      testBegin("pdfioFileSetPermissions(all, RC4-128, no passwords)");
+      if (pdfioFileSetPermissions(outpdf, PDFIO_PERMISSION_ALL, PDFIO_ENCRYPTION_RC4_128, NULL, NULL))
+      {
+	testEnd(true);
+
+	if (write_unit_file(inpdf, "testfiles/testpdfio-rc4.pdf", outpdf, &num_pages, &first_image))
+	  status = 1;
+
+	if (read_unit_file("testfiles/testpdfio-rc4.pdf", num_pages, first_image, false))
+	  status = 1;
+      }
+      else
+      {
+	testEnd(false);
+	status = 1;
+      }
     }
     else
     {
-      testEndMessage(false, "got %d, expected 4", count);
-      return (1);
+      testEnd(false);
+      status = 1;
+    }
+
+    // Create new encrypted PDF files...
+    testBegin("pdfioFileCreate(\"testfiles/testpdfio-rc4p.pdf\", ...)");
+    if ((outpdf = pdfioFileCreate("testfiles/testpdfio-rc4p.pdf", /*version*/"1.7", /*media_box*/NULL, /*crop_box*/NULL, (pdfio_error_cb_t)error_cb, &error)) != NULL)
+    {
+      testEnd(true);
+
+      testBegin("pdfioFileSetPermissions(no-print, RC4-128, passwords='owner' and 'user')");
+      if (pdfioFileSetPermissions(outpdf, PDFIO_PERMISSION_ALL ^ PDFIO_PERMISSION_PRINT, PDFIO_ENCRYPTION_RC4_128, "owner", "user"))
+      {
+	testEnd(true);
+
+	if (write_unit_file(inpdf, "testfiles/testpdfio-rc4p.pdf", outpdf, &num_pages, &first_image))
+	  status = 1;
+
+	if (read_unit_file("testfiles/testpdfio-rc4p.pdf", num_pages, first_image, false))
+	  status = 1;
+      }
+      else
+      {
+	testEnd(false);
+	status = 1;
+      }
+    }
+    else
+    {
+      testEnd(false);
+      status = 1;
+    }
+
+    testBegin("pdfioFileCreate(\"testfiles/testpdfio-aes.pdf\", ...)");
+    if ((outpdf = pdfioFileCreate("testfiles/testpdfio-aes.pdf", /*version*/"2.0", /*media_box*/NULL, /*crop_box*/NULL, (pdfio_error_cb_t)error_cb, &error)) != NULL)
+    {
+      testEnd(true);
+
+      testBegin("pdfioFileSetPermissions(all, AES-128, no passwords)");
+      if (pdfioFileSetPermissions(outpdf, PDFIO_PERMISSION_ALL, PDFIO_ENCRYPTION_AES_128, NULL, NULL))
+      {
+	testEnd(true);
+
+	if (write_unit_file(inpdf, "testfiles/testpdfio-aes.pdf", outpdf, &num_pages, &first_image))
+	  status = 1;
+
+	if (read_unit_file("testfiles/testpdfio-aes.pdf", num_pages, first_image, false))
+	  status = 1;
+      }
+      else
+      {
+	testEnd(false);
+	status = 1;
+      }
+    }
+    else
+    {
+      testEnd(false);
+      status = 1;
+    }
+
+    testBegin("pdfioFileCreate(\"testfiles/testpdfio-aesp.pdf\", ...)");
+    if ((outpdf = pdfioFileCreate("testfiles/testpdfio-aesp.pdf", /*version*/"2.0", /*media_box*/NULL, /*crop_box*/NULL, (pdfio_error_cb_t)error_cb, &error)) != NULL)
+    {
+      testEnd(true);
+
+      testBegin("pdfioFileSetPermissions(no-print, AES-128, passwords='owner' and 'user')");
+      if (pdfioFileSetPermissions(outpdf, PDFIO_PERMISSION_ALL ^ PDFIO_PERMISSION_PRINT, PDFIO_ENCRYPTION_AES_128, "owner", "user"))
+      {
+	testEnd(true);
+
+	if (write_unit_file(inpdf, "testfiles/testpdfio-aesp.pdf", outpdf, &num_pages, &first_image))
+	  status = 1;
+
+	if (read_unit_file("testfiles/testpdfio-aesp.pdf", num_pages, first_image, false))
+	  status = 1;
+      }
+      else
+      {
+	testEnd(false);
+	status = 1;
+      }
+    }
+    else
+    {
+      testEnd(false);
+      status = 1;
     }
   }
-  else
-  {
-    testEnd(false);
-    return (1);
-  }
-
-  // Test the value parsers for edge cases...
-  testBegin("_pdfioValueRead(complex_dict)");
-  s = complex_dict;
-  _pdfioTokenInit(&tb, inpdf, (_pdfio_tconsume_cb_t)token_consume_cb, (_pdfio_tpeek_cb_t)token_peek_cb, (void *)&s);
-  if (_pdfioValueRead(inpdf, NULL, &tb, &value, 0))
-  {
-    // TODO: Check value...
-    testEnd(true);
-    _pdfioValueDebug(&value, stdout);
-  }
-  else
-    goto fail;
-
-  // Test the value parsers for edge cases...
-  testBegin("_pdfioValueRead(cid_dict)");
-  s = cid_dict;
-  _pdfioTokenInit(&tb, inpdf, (_pdfio_tconsume_cb_t)token_consume_cb, (_pdfio_tpeek_cb_t)token_peek_cb, (void *)&s);
-  if (_pdfioValueRead(inpdf, NULL, &tb, &value, 0))
-  {
-    // TODO: Check value...
-    testEnd(true);
-    _pdfioValueDebug(&value, stdout);
-  }
-  else
-    goto fail;
-
-  // Test that octal-escaped nul bytes in a literal string are preserved...
-  testBegin("_pdfioValueRead(nul_string)");
-  s = nul_string;
-  _pdfioTokenInit(&tb, inpdf, (_pdfio_tconsume_cb_t)token_consume_cb, (_pdfio_tpeek_cb_t)token_peek_cb, (void *)&s);
-  if (!_pdfioValueRead(inpdf, NULL, &tb, &value, 0))
-  {
-    goto fail;
-  }
-  else if (value.type != PDFIO_VALTYPE_BINARY)
-  {
-    testEndMessage(false, "got type %d, expected PDFIO_VALTYPE_BINARY", (int)value.type);
-    goto fail;
-  }
-  else if (value.value.binary.datalen != sizeof(nul_bytes))
-  {
-    testEndMessage(false, "got %u bytes, expected %u", (unsigned)value.value.binary.datalen, (unsigned)sizeof(nul_bytes));
-    goto fail;
-  }
-  else if (memcmp(value.value.binary.data, nul_bytes, sizeof(nul_bytes)))
-  {
-    testEndMessage(false, "got <%02X%02X%02X%02X%02X%02X>, expected <%02X%02X%02X%02X%02X%02X>", value.value.binary.data[0], value.value.binary.data[1], value.value.binary.data[2], value.value.binary.data[3], value.value.binary.data[4], value.value.binary.data[5], nul_bytes[0], nul_bytes[1], nul_bytes[2], nul_bytes[3], nul_bytes[4], nul_bytes[5]);
-    goto fail;
-  }
-  else
-  {
-    testEnd(true);
-  }
-
-  // Do crypto tests...
-  if (do_crypto_tests())
-    return (1);
-
-  // Do LZW tests...
-  if (do_lzw_tests())
-    return (1);
-
-  // Create a new PDF file...
-  testBegin("pdfioFileCreate(\"testfiles/testpdfio-out.pdf\", ...)");
-  if ((outpdf = pdfioFileCreate("testfiles/testpdfio-out.pdf", /*version*/"1.7", /*media_box*/NULL, /*crop_box*/NULL, (pdfio_error_cb_t)error_cb, &error)) != NULL)
-    testEnd(true);
-  else
-    goto fail;
-
-  if (write_unit_file(inpdf, "testfiles/testpdfio-out.pdf", outpdf, &num_pages, &first_image))
-    goto fail;
-
-#if 1
-  if (read_unit_file("testfiles/testpdfio-out.pdf", num_pages, first_image, false))
-    goto fail;
-
-  // Stream a new PDF file...
-  if ((outfd = open("testfiles/testpdfio-out2.pdf", O_CREAT | O_TRUNC | O_WRONLY | O_BINARY, 0666)) < 0)
-  {
-    perror("Unable to open \"testfiles/testpdfio-out2.pdf\"");
-    goto fail;
-  }
-
-  testBegin("pdfioFileCreateOutput(...)");
-  if ((outpdf = pdfioFileCreateOutput((pdfio_output_cb_t)output_cb, &outfd, /*version*/"1.7", /*media_box*/NULL, /*crop_box*/NULL, (pdfio_error_cb_t)error_cb, &error)) != NULL)
-    testEnd(true);
-  else
-    goto fail;
-
-  if (write_unit_file(inpdf, "testfiles/testpdfio-out2.pdf", outpdf, &num_pages, &first_image))
-    goto fail;
-
-  close(outfd);
-
-  if (read_unit_file("testfiles/testpdfio-out2.pdf", num_pages, first_image, true))
-    goto fail;
-
-  // Create new encrypted PDF files...
-  testBegin("pdfioFileCreate(\"testfiles/testpdfio-rc4.pdf\", ...)");
-  if ((outpdf = pdfioFileCreate("testfiles/testpdfio-rc4.pdf", /*version*/"2.0", /*media_box*/NULL, /*crop_box*/NULL, (pdfio_error_cb_t)error_cb, &error)) != NULL)
-  {
-    testEnd(true);
-  }
-  else
-  {
-    testEnd(false);
-    return (1);
-  }
-
-  testBegin("pdfioFileSetPermissions(all, RC4-128, no passwords)");
-  if (pdfioFileSetPermissions(outpdf, PDFIO_PERMISSION_ALL, PDFIO_ENCRYPTION_RC4_128, NULL, NULL))
-  {
-    testEnd(true);
-  }
-  else
-  {
-    testEnd(false);
-    return (1);
-  }
-
-  if (write_unit_file(inpdf, "testfiles/testpdfio-rc4.pdf", outpdf, &num_pages, &first_image))
-    return (1);
-
-  if (read_unit_file("testfiles/testpdfio-rc4.pdf", num_pages, first_image, false))
-    return (1);
-
-  // Create new encrypted PDF files...
-  testBegin("pdfioFileCreate(\"testfiles/testpdfio-rc4p.pdf\", ...)");
-  if ((outpdf = pdfioFileCreate("testfiles/testpdfio-rc4p.pdf", /*version*/"1.7", /*media_box*/NULL, /*crop_box*/NULL, (pdfio_error_cb_t)error_cb, &error)) != NULL)
-  {
-    testEnd(true);
-  }
-  else
-  {
-    testEnd(false);
-    return (1);
-  }
-
-  testBegin("pdfioFileSetPermissions(no-print, RC4-128, passwords='owner' and 'user')");
-  if (pdfioFileSetPermissions(outpdf, PDFIO_PERMISSION_ALL ^ PDFIO_PERMISSION_PRINT, PDFIO_ENCRYPTION_RC4_128, "owner", "user"))
-  {
-    testEnd(true);
-  }
-  else
-  {
-    testEnd(false);
-    return (1);
-  }
-
-  if (write_unit_file(inpdf, "testfiles/testpdfio-rc4p.pdf", outpdf, &num_pages, &first_image))
-    return (1);
-
-  if (read_unit_file("testfiles/testpdfio-rc4p.pdf", num_pages, first_image, false))
-    return (1);
-
-  testBegin("pdfioFileCreate(\"testfiles/testpdfio-aes.pdf\", ...)");
-  if ((outpdf = pdfioFileCreate("testfiles/testpdfio-aes.pdf", /*version*/"2.0", /*media_box*/NULL, /*crop_box*/NULL, (pdfio_error_cb_t)error_cb, &error)) != NULL)
-  {
-    testEnd(true);
-  }
-  else
-  {
-    testEnd(false);
-    return (1);
-  }
-
-  testBegin("pdfioFileSetPermissions(all, AES-128, no passwords)");
-  if (pdfioFileSetPermissions(outpdf, PDFIO_PERMISSION_ALL, PDFIO_ENCRYPTION_AES_128, NULL, NULL))
-  {
-    testEnd(true);
-  }
-  else
-  {
-    testEnd(false);
-    return (1);
-  }
-
-  if (write_unit_file(inpdf, "testfiles/testpdfio-aes.pdf", outpdf, &num_pages, &first_image))
-    return (1);
-
-  if (read_unit_file("testfiles/testpdfio-aes.pdf", num_pages, first_image, false))
-    return (1);
-
-  testBegin("pdfioFileCreate(\"testfiles/testpdfio-aesp.pdf\", ...)");
-  if ((outpdf = pdfioFileCreate("testfiles/testpdfio-aesp.pdf", /*version*/"2.0", /*media_box*/NULL, /*crop_box*/NULL, (pdfio_error_cb_t)error_cb, &error)) != NULL)
-  {
-    testEnd(true);
-  }
-  else
-  {
-    testEnd(false);
-    return (1);
-  }
-
-  testBegin("pdfioFileSetPermissions(no-print, AES-128, passwords='owner' and 'user')");
-  if (pdfioFileSetPermissions(outpdf, PDFIO_PERMISSION_ALL ^ PDFIO_PERMISSION_PRINT, PDFIO_ENCRYPTION_AES_128, "owner", "user"))
-  {
-    testEnd(true);
-  }
-  else
-  {
-    testEnd(false);
-    return (1);
-  }
-
-  if (write_unit_file(inpdf, "testfiles/testpdfio-aesp.pdf", outpdf, &num_pages, &first_image))
-    return (1);
-
-  if (read_unit_file("testfiles/testpdfio-aesp.pdf", num_pages, first_image, false))
-    return (1);
-
-  testBegin("pdfioFileCreateTemporary");
-  if ((outpdf = pdfioFileCreateTemporary(temppdf, sizeof(temppdf), /*version*/"2.0", /*media_box*/NULL, /*crop_box*/NULL, (pdfio_error_cb_t)error_cb, &error)) != NULL)
-  {
-    testEndMessage(true, "%s", temppdf);
-  }
-  else
-  {
-    testEnd(false);
-    return (1);
-  }
-
-  if (write_unit_file(inpdf, "<temporary>", outpdf, &num_pages, &first_image))
-    return (1);
-
-  if (read_unit_file(temppdf, num_pages, first_image, false))
-    return (1);
-
-  pdfioFileClose(inpdf);
 
   // Do PDF/A tests...
-  if (do_pdfa_tests())
-    return (1);
-#endif // 0
+  if ((which_tests & TESTPDFIO_PDFA) && do_pdfa_tests())
+    status = 1;
 
-  return (0);
-
-  fail:
-
+  // Cleanup...
   pdfioFileClose(inpdf);
 
-  return (1);
+  return (status);
 }
 
 
@@ -1949,11 +2087,23 @@ token_peek_cb(const char **s,		// IO - Test string
 static int				// O - Exit status
 usage(FILE *fp)				// I - Output file
 {
-  fputs("Usage: ./testpdfio [OPTIONS] [FILENAME {OBJECT-NUM,OUT-FILENAME}] ...\n", fp);
+  fputs("Usage: ./testpdfio [OPTIONS] [INPUT-FILE.pdf {OBJECT-NUMBER,OUTPUT-FILENAME.pdf}] ...\n", fp);
   fputs("Options:\n", fp);
-  fputs("  --help               Show program help.\n", fp);
-  fputs("  --password PASSWORD  Set PDF password.\n", fp);
-  fputs("  --verbose            Be verbose.\n", fp);
+  fputs("  --decode                  Decode/decompress object stream.\n", fp);
+  fputs("  --help                    Show program help.\n", fp);
+  fputs("  --password PASSWORD       Set PDF password.\n", fp);
+  fputs("  --tests all               Run all unit tests.\n", fp);
+  fputs("  --tests NAME[,...,NAME]   Run the named tests.\n", fp);
+  fputs("  --tests !NAME[,...,NAME]  Run all but the named tests.\n", fp);
+  fputs("  --verbose                 Be verbose.\n", fp);
+  fputs("Tests:\n", fp);
+  fputs("  basic                     Basic PDF file tests\n", fp);
+  fputs("  core                      Core value/container tests\n", fp);
+  fputs("  crypto                    Core cryptographic primitive tests\n", fp);
+  fputs("  extended                  Extended PDF file tests (RC4+AES+passwords)\n", fp);
+  fputs("  lzw                       LZW decoder tests\n", fp);
+  fputs("  parser                    Low-level parser tests\n", fp);
+  fputs("  pdfa                      PDF/A file tests\n", fp);
 
   return (fp != stdout);
 }
