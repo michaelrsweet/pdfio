@@ -50,10 +50,10 @@ typedef enum doccolor_e			// Document color enumeration
 
 typedef enum docfont_e			// Document font enumeration
 {
-  DOCFONT_REGULAR,			// Roboto-Regular
-  DOCFONT_BOLD,				// Roboto-Bold
-  DOCFONT_ITALIC,			// Roboto-Italic
-  DOCFONT_MONOSPACE,			// RobotoMono-Regular
+  DOCFONT_REGULAR,			// Sans-serif regular
+  DOCFONT_BOLD,				// Sans-serif bold
+  DOCFONT_ITALIC,			// Sans-serif italic
+  DOCFONT_MONOSPACE,			// Monospace regular
   DOCFONT_MAX				// Number of fonts
 } docfont_t;
 
@@ -183,27 +183,7 @@ typedef struct tablerow_s		// Table row
 // Constants...
 //
 
-#define USE_TRUETYPE	1		// Set to 1 to use Roboto TrueType fonts
-
-#if USE_TRUETYPE
-#  define UNICODE_VALUE	true		// `true` for Unicode text, `false` for ISO-8859-1
-static const char * const docfont_filenames[] =
-{
-  "Roboto-Regular.ttf",
-  "Roboto-Bold.ttf",
-  "Roboto-Italic.ttf",
-  "RobotoMono-Regular.ttf"
-};
-#else
-#  define UNICODE_VALUE	false		// `true` for Unicode text, `false` for ISO-8859-1
-static const char * const docfont_filenames[] =
-{
-  "Helvetica",
-  "Helvetica-Bold",
-  "Helvetica-Oblique",
-  "Courier"
-};
-#endif // USE_TRUETYPE
+#define UNICODE_VALUE	true		// `true` for Unicode text, `false` for CP1252
 
 static const char * const docfont_names[] =
 {
@@ -283,7 +263,6 @@ main(int  argc,				// I - Number of command-line arguments
      char *argv[])			// I - Command-line arguments
 {
   docdata_t	dd;			// Document data
-  docfont_t	fontface;		// Current font
   mmd_t		*doc;			// Markdown document
   const char	*value;			// Metadata value
 
@@ -350,16 +329,17 @@ main(int  argc,				// I - Number of command-line arguments
     pdfioFileSetTitle(dd.pdf, dd.title);
 
   // Add fonts...
-  for (fontface = DOCFONT_REGULAR; fontface < DOCFONT_MAX; fontface ++)
-  {
-#if USE_TRUETYPE
-    if ((dd.fonts[fontface] = pdfioFileCreateFontObjFromFile(dd.pdf, docfont_filenames[fontface], UNICODE_VALUE)) == NULL)
+  if ((dd.fonts[DOCFONT_REGULAR] = pdfioFileCreateFontObjFromSystem(dd.pdf, PDFIO_FONTFAMILY_SANS_SERIF, PDFIO_FONTSTYLE_NORMAL, PDFIO_FONTWEIGHT_400, PDFIO_FONTWIDTH_NORMAL, UNICODE_VALUE)) == NULL)
       return (1);
-#else
-    if ((dd.fonts[fontface] = pdfioFileCreateFontObjFromBase(dd.pdf, docfont_filenames[fontface])) == NULL)
+
+  if ((dd.fonts[DOCFONT_BOLD] = pdfioFileCreateFontObjFromSystem(dd.pdf, PDFIO_FONTFAMILY_SANS_SERIF, PDFIO_FONTSTYLE_NORMAL, PDFIO_FONTWEIGHT_700, PDFIO_FONTWIDTH_NORMAL, UNICODE_VALUE)) == NULL)
       return (1);
-#endif // USE_TRUETYPE
-  }
+
+  if ((dd.fonts[DOCFONT_ITALIC] = pdfioFileCreateFontObjFromSystem(dd.pdf, PDFIO_FONTFAMILY_SANS_SERIF, PDFIO_FONTSTYLE_ITALIC, PDFIO_FONTWEIGHT_400, PDFIO_FONTWIDTH_NORMAL, UNICODE_VALUE)) == NULL)
+      return (1);
+
+  if ((dd.fonts[DOCFONT_MONOSPACE] = pdfioFileCreateFontObjFromSystem(dd.pdf, PDFIO_FONTFAMILY_MONOSPACE, PDFIO_FONTSTYLE_NORMAL, PDFIO_FONTWEIGHT_400, PDFIO_FONTWIDTH_NORMAL, UNICODE_VALUE)) == NULL)
+      return (1);
 
   dd.font_space = pdfioContentTextMeasure(dd.fonts[DOCFONT_REGULAR], " ", 1.0);
 
