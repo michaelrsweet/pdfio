@@ -1475,7 +1475,7 @@ do_unit_tests(unsigned which_tests)	// I - Which tests to perform?
     {
       // Create a streamed output PDF file...
       testBegin("pdfioFileCreateOutput(...)");
-      if ((outpdf = pdfioFileCreateOutput((pdfio_output_cb_t)output_cb, &outfd, /*version*/"1.7", /*media_box*/NULL, /*crop_box*/NULL, (pdfio_error_cb_t)error_cb, &error)) != NULL)
+      if ((outpdf = pdfioFileCreateOutput((pdfio_output_cb_t)output_cb, &outfd, /*version*/"2.0", /*media_box*/NULL, /*crop_box*/NULL, (pdfio_error_cb_t)error_cb, &error)) != NULL)
       {
 	testEnd(true);
 

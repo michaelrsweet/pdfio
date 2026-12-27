@@ -4265,10 +4265,12 @@ create_unicode_encoding(
 			*dict;		// Encoding dictionary
   pdfio_obj_t		*obj = NULL;	// Encoding object
   pdfio_stream_t	*st;		// CMap stream
-  int			num_cidchars;	// Number of CID characters
+  int			num_cidchars = 0;
+					// Number of CID characters
   _pdfio_cidchar_t	cidchars[100],	// CID characters
 			*cidchar;	// Current CID character
-  int			num_cidranges;	// Number of CID ranges
+  int			num_cidranges = 0;
+					// Number of CID ranges
   _pdfio_cidrange_t	cidranges[100],	// CID ranges
 			*cidrange;	// Current CID range
   char			prefix[8];	// Prefix string
@@ -4331,7 +4333,7 @@ create_unicode_encoding(
     if (num_cmap > 0 && cmap)
     {
       // Identify specific supported characters...
-      for (i = 0, num_cidchars = 0, cidchar = cidchars; i < (int)num_cmap; i ++)
+      for (i = 0, cidchar = cidchars; i < (int)num_cmap; i ++)
       {
         if (cmap[i] < 0)
           continue;
@@ -4358,9 +4360,6 @@ create_unicode_encoding(
 	  cidchar      = cidchars;
 	}
       }
-
-      if (num_cidchars > 0 && !write_cidchars(st, num_cidchars, cidchars))
-        goto error;
     }
     else
     {
@@ -4401,9 +4400,6 @@ create_unicode_encoding(
 	  cidrange      = cidranges;
 	}
       }
-
-      if (num_cidranges > 0 && !write_cidranges(st, num_cidranges, cidranges))
-	goto error;
     }
   }
   else
@@ -4420,7 +4416,7 @@ create_unicode_encoding(
     if (num_cmap > 0 && cmap)
     {
       // Identify specific supported characters...
-      for (i = 0, num_cidchars = 0, cidchar = cidchars; i < (int)num_cmap; i ++)
+      for (i = 0, cidchar = cidchars; i < (int)num_cmap; i ++)
       {
         if (cmap[i] < 0)
           continue;
@@ -4449,9 +4445,6 @@ create_unicode_encoding(
 	  cidchar      = cidchars;
 	}
       }
-
-      if (num_cidchars > 0 && !write_cidchars(st, num_cidchars, cidchars))
-        goto error;
     }
     else
     {
@@ -4496,11 +4489,13 @@ create_unicode_encoding(
 	  cidrange      = cidranges;
 	}
       }
-
-      if (num_cidranges > 0 && !write_cidranges(st, num_cidranges, cidranges))
-	goto error;
     }
   }
+
+  if (num_cidchars > 0 && !write_cidchars(st, num_cidchars, cidchars))
+    goto error;
+  else if (num_cidranges > 0 && !write_cidranges(st, num_cidranges, cidranges))
+    goto error;
 
   if (!pdfioStreamPuts(st,
 		       "endcmap\n"
