@@ -3874,7 +3874,10 @@ create_font(pdfio_obj_t *file_obj,	// I - Font file object
     for (i = 0; i < num_cmap; i ++)
     {
       if (cmap[i] >= 0 && cmap[i] < num_glyphs)
+      {
+        cids[cmap[i]]   = (int)i;
         widths[cmap[i]] = ttfGetWidth(font, i);
+      }
     }
 
     for (i = 0, w0 = widths[0], w1 = 0; i < num_glyphs; w0 = w1)
@@ -4384,7 +4387,7 @@ create_unicode_encoding(
     size_t       num_cmap,		// I - Number of font cmap entries
     const int    *cmap)			// I - Font cmap entries
 {
-  int			i;		// Looping var
+  int			i, j;		// Looping vars
   char			cmap_name[256];	// CMapName value
   pdfio_dict_t		*sidict,	// CIDSystemInfo dictionary
 			*dict;		// Encoding dictionary
@@ -4394,13 +4397,10 @@ create_unicode_encoding(
 					// Number of CID characters
   _pdfio_cidchar_t	cidchars[100],	// CID characters
 			*cidchar;	// Current CID character
-#if 0
   int			num_cidranges = 0;
 					// Number of CID ranges
   _pdfio_cidrange_t	cidranges[100],	// CID ranges
 			*cidrange;	// Current CID range
-  char			prefix[8];	// Prefix string
-#endif // 0
 
 
   if ((sidict = pdfioDictCreate(pdf)) == NULL)
@@ -4458,77 +4458,83 @@ create_unicode_encoding(
       goto error;
 
     // Identify specific supported characters...
-    for (i = 0, cidchar = cidchars; i < (int)num_cmap; i ++)
+    for (i = 0, cidchar = cidchars, cidrange = cidranges; i < (int)num_cmap; i ++)
     {
       if (cmap[i] < 0)
 	continue;
 
-      if (i < 0x80)
-	snprintf(cidchar->input, sizeof(cidchar->input), "%02X", i);
-      else if (i < 0x800)
-	snprintf(cidchar->input, sizeof(cidchar->input), "%02X%02X", 0xc0 | (i >> 6), 0x80 | (i & 0x3f));
-      else if (i < 0x10000)
-	snprintf(cidchar->input, sizeof(cidchar->input), "%02X%02X%02X", 0xe0 | (i >> 12), 0x80 | ((i >> 6) & 0x3f), 0x80 | (i & 0x3f));
-      else
-	snprintf(cidchar->input, sizeof(cidchar->input), "%02X%02X%02X%02X", 0xf0 | (i >> 18), 0x80 | ((i >> 12) & 0x3f), 0x80 | ((i >> 6) & 0x3f), 0x80 | (i & 0x3f));
-
-      cidchar->output = cmap[i];
-      cidchar ++;
-      num_cidchars ++;
-
-      if (num_cidchars >= (int)(sizeof(cidchars) / sizeof(cidchars[0])))
+      for (j = i + 1; j < (int)num_cmap; j ++)
       {
-	if (!write_cidchars(st, num_cidchars, cidchars))
-	  goto error;
-
-	num_cidchars = 0;
-	cidchar      = cidchars;
+        if (cmap[j] != (cmap[j - 1] + 1))
+        {
+          j --;
+          break;
+        }
       }
-    }
 
-#if 0
-    }
-    else
-    {
-      // Start with ASCII range
-      num_cidranges = 1;
-      cidrange      = cidranges;
-
-      snprintf(cidrange->input1, sizeof(cidrange->input1), "%02X", 0x20);
-      snprintf(cidrange->input2, sizeof(cidrange->input1), "%02X", 0x7e);
-      cidrange->output = 0x20;
-      cidrange ++;
-
-      // Add UTF-8 ranges
-      for (i = 0x80; i < TTF_FONT_MAX_CHAR; i += 64)
+      if (j > i)
       {
-	// Set the UTF-8 prefix for this range of 64 characters...
-	if (i < 0x800)
-	  snprintf(prefix, sizeof(prefix), "%02X", 0xc0 + (i >> 6));
+        // Add a range...
+	if (i < 0x80)
+	  snprintf(cidrange->input1, sizeof(cidrange->input1), "%02X", i);
+	else if (i < 0x800)
+	  snprintf(cidrange->input1, sizeof(cidrange->input1), "%02X%02X", 0xc0 | (i >> 6), 0x80 | (i & 0x3f));
 	else if (i < 0x10000)
-	  snprintf(prefix, sizeof(prefix), "%02X%02X", 0xe0 + (i >> 12), 0x80 + ((i >> 6) & 0x3f));
+	  snprintf(cidrange->input1, sizeof(cidrange->input1), "%02X%02X%02X", 0xe0 | (i >> 12), 0x80 | ((i >> 6) & 0x3f), 0x80 | (i & 0x3f));
 	else
-	  snprintf(prefix, sizeof(prefix), "%02X%02X%02X", 0xf0 + (i >> 18), 0x80 + ((i >> 12) & 0x3f), 0x80 + ((i >> 6) & 0x3f));
+	  snprintf(cidrange->input1, sizeof(cidrange->input1), "%02X%02X%02X%02X", 0xf0 | (i >> 18), 0x80 | ((i >> 12) & 0x3f), 0x80 | ((i >> 6) & 0x3f), 0x80 | (i & 0x3f));
 
-	snprintf(cidrange->input1, sizeof(cidrange->input1), "%s80", prefix);
-	snprintf(cidrange->input2, sizeof(cidrange->input2), "%sBF", prefix);
-	cidrange->output = i;
+	if (j < 0x80)
+	  snprintf(cidrange->input2, sizeof(cidrange->input2), "%02X", j);
+	else if (j < 0x800)
+	  snprintf(cidrange->input2, sizeof(cidrange->input2), "%02X%02X", 0xc0 | (j >> 6), 0x80 | (j & 0x3f));
+	else if (j < 0x10000)
+	  snprintf(cidrange->input2, sizeof(cidrange->input2), "%02X%02X%02X", 0xe0 | (j >> 12), 0x80 | ((j >> 6) & 0x3f), 0x80 | (j & 0x3f));
+	else
+	  snprintf(cidrange->input2, sizeof(cidrange->input2), "%02X%02X%02X%02X", 0xf0 | (j >> 18), 0x80 | ((j >> 12) & 0x3f), 0x80 | ((j >> 6) & 0x3f), 0x80 | (j & 0x3f));
+
+	cidrange->output = cmap[i];
 	cidrange ++;
-
 	num_cidranges ++;
 
 	if (num_cidranges >= (int)(sizeof(cidranges) / sizeof(cidranges[0])))
 	{
-	  // Write this block of UTF-8 CID ranges...
 	  if (!write_cidranges(st, num_cidranges, cidranges))
 	    goto error;
 
 	  num_cidranges = 0;
 	  cidrange      = cidranges;
 	}
+
+	// Resume at the end of the range...
+	i = j;
+      }
+      else
+      {
+        // Add a character...
+	if (i < 0x80)
+	  snprintf(cidchar->input, sizeof(cidchar->input), "%02X", i);
+	else if (i < 0x800)
+	  snprintf(cidchar->input, sizeof(cidchar->input), "%02X%02X", 0xc0 | (i >> 6), 0x80 | (i & 0x3f));
+	else if (i < 0x10000)
+	  snprintf(cidchar->input, sizeof(cidchar->input), "%02X%02X%02X", 0xe0 | (i >> 12), 0x80 | ((i >> 6) & 0x3f), 0x80 | (i & 0x3f));
+	else
+	  snprintf(cidchar->input, sizeof(cidchar->input), "%02X%02X%02X%02X", 0xf0 | (i >> 18), 0x80 | ((i >> 12) & 0x3f), 0x80 | ((i >> 6) & 0x3f), 0x80 | (i & 0x3f));
+
+	cidchar->output = cmap[i];
+	cidchar ++;
+	num_cidchars ++;
+
+	if (num_cidchars >= (int)(sizeof(cidchars) / sizeof(cidchars[0])))
+	{
+	  if (!write_cidchars(st, num_cidchars, cidchars))
+	    goto error;
+
+	  num_cidchars = 0;
+	  cidchar      = cidchars;
+	}
       }
     }
-#endif // 0
   }
   else
   {
@@ -4542,89 +4548,96 @@ create_unicode_encoding(
       goto error;
 
     // Identify specific supported characters...
-    for (i = 0, cidchar = cidchars; i < (int)num_cmap; i ++)
+    for (i = 0, cidchar = cidchars, cidrange = cidranges; i < (int)num_cmap; i ++)
     {
       if (cmap[i] < 0)
 	continue;
 
-      if (i < 0x10000)
+      for (j = i + 1; j < (int)num_cmap; j ++)
       {
-	snprintf(cidchar->input, sizeof(cidchar->input), "%04X", i);
-      }
-      else
-      {
-	int temp = i - 0x10000;	// Offset CID
-
-	snprintf(cidchar->input, sizeof(cidchar->input), "%04X%04X", 0xd800 | (temp >> 10), 0xdc00 | (temp & 0x3ff));
+        if (cmap[j] != (cmap[j - 1] + 1))
+        {
+          j --;
+          break;
+        }
       }
 
-      cidchar->output = cmap[i];
-      cidchar ++;
-      num_cidchars ++;
-
-      if (num_cidchars >= (int)(sizeof(cidchars) / sizeof(cidchars[0])))
+      if (j > i)
       {
-	if (!write_cidchars(st, num_cidchars, cidchars))
-	  goto error;
+        // Add a range...
+	if (i < 0x10000)
+	{
+	  snprintf(cidrange->input1, sizeof(cidrange->input1), "%04X", i);
+	}
+	else
+	{
+	  int temp = i - 0x10000;	// Surrogate CID
 
-	num_cidchars = 0;
-	cidchar      = cidchars;
-      }
-    }
-#if 0
-    }
-    else
-    {
-      // Start with BMP ranges
-      num_cidranges = 3;
-      cidrange      = cidranges;
+	  snprintf(cidrange->input1, sizeof(cidrange->input1), "%04X%04X", 0xd800 | (temp >> 10), 0xdc00 | (temp & 0x3ff));
+	}
 
-      snprintf(cidrange->input1, sizeof(cidrange->input1), "%04X", 0x20);
-      snprintf(cidrange->input2, sizeof(cidrange->input1), "%04X", 0x7e);
-      cidrange->output = 0x20;
-      cidrange ++;
+	if (j < 0x10000)
+	{
+	  snprintf(cidrange->input2, sizeof(cidrange->input2), "%04X", j);
+	}
+	else
+	{
+	  int temp = j - 0x10000;	// Surrogate CID
 
-      snprintf(cidrange->input1, sizeof(cidrange->input1), "%04X", 0xa0);
-      snprintf(cidrange->input2, sizeof(cidrange->input1), "%04X", 0xd7ff);
-      cidrange->output = 0xa0;
-      cidrange ++;
+	  snprintf(cidrange->input2, sizeof(cidrange->input2), "%04X%04X", 0xd800 | (temp >> 10), 0xdc00 | (temp & 0x3ff));
+	}
 
-      snprintf(cidrange->input1, sizeof(cidrange->input1), "%04X", 0xe000);
-      snprintf(cidrange->input2, sizeof(cidrange->input1), "%04X", 0xffff);
-      cidrange->output = 0xe000;
-      cidrange ++;
-
-      // Add supplemental planes
-      for (i = 0x10000; i < TTF_FONT_MAX_CHAR; i += 0x400)
-      {
-	// Set the UTF-16 prefix for this range of 4096 characters...
-	snprintf(prefix, sizeof(prefix), "%04X", 0xd800 | ((i - 0x10000) >> 10));
-	snprintf(cidrange->input1, sizeof(cidrange->input1), "%sDC00", prefix);
-	snprintf(cidrange->input2, sizeof(cidrange->input2), "%sDFFF", prefix);
-	cidrange->output = i;
+	cidrange->output = cmap[i];
 	cidrange ++;
-
 	num_cidranges ++;
 
 	if (num_cidranges >= (int)(sizeof(cidranges) / sizeof(cidranges[0])))
 	{
-	  // Write this block of UTF-16 CID ranges...
 	  if (!write_cidranges(st, num_cidranges, cidranges))
 	    goto error;
 
 	  num_cidranges = 0;
 	  cidrange      = cidranges;
 	}
+
+	// Resume at the end of the range...
+	i = j;
+      }
+      else
+      {
+        // Add a character...
+	if (i < 0x10000)
+	{
+	  snprintf(cidchar->input, sizeof(cidchar->input), "%04X", i);
+	}
+	else
+	{
+	  int temp = i - 0x10000;	// Offset CID
+
+	  snprintf(cidchar->input, sizeof(cidchar->input), "%04X%04X", 0xd800 | (temp >> 10), 0xdc00 | (temp & 0x3ff));
+	}
+
+	cidchar->output = cmap[i];
+	cidchar ++;
+	num_cidchars ++;
+
+	if (num_cidchars >= (int)(sizeof(cidchars) / sizeof(cidchars[0])))
+	{
+	  if (!write_cidchars(st, num_cidchars, cidchars))
+	    goto error;
+
+	  num_cidchars = 0;
+	  cidchar      = cidchars;
+	}
       }
     }
-#endif // 0
   }
 
   if (num_cidchars > 0 && !write_cidchars(st, num_cidchars, cidchars))
     goto error;
 
-//  if (num_cidranges > 0 && !write_cidranges(st, num_cidranges, cidranges))
-//    goto error;
+  if (num_cidranges > 0 && !write_cidranges(st, num_cidranges, cidranges))
+    goto error;
 
   if (!pdfioStreamPuts(st,
 		       "endcmap\n"
