@@ -3782,7 +3782,6 @@ create_font(pdfio_obj_t *file_obj,	// I - Font file object
 		*desc_obj;		// Font descriptor object
   const char	*basefont;		// Base font name
   pdfio_array_t	*bbox;			// Font bounding box array
-  pdfio_stream_t *st;			// Font stream
 
 
   // Create the font descriptor dictionary and object...
@@ -3824,15 +3823,12 @@ create_font(pdfio_obj_t *file_obj,	// I - Font file object
   if (unicode)
   {
     // Unicode (CID) font...
-    pdfio_dict_t	*cid2gid;	// CIDToGIDMap dictionary
-    pdfio_obj_t		*cid2gid_obj,	// CIDToGIDMap object
-			*encoding_obj;	// Encoding object
+    pdfio_obj_t		*encoding_obj;	// Encoding object
     size_t		i, j,		// Looping vars
 			num_cmap;	// Number of CMap entries
     const int		*cmap;		// CMap entries
-    unsigned char	*buffer = NULL,	// Write buffer
-			*bufptr,	// Pointer into buffer
-			*bufend;	// End of buffer
+    int			num_widths,	// Number of glyph widths
+			*widths;	// Glyph widths
     pdfio_dict_t	*type2;		// CIDFontType2 font dictionary
     pdfio_obj_t		*type2_obj;	// CIDFontType2 font object
     pdfio_array_t	*descendants;	// Decendant font list
@@ -3841,104 +3837,40 @@ create_font(pdfio_obj_t *file_obj,	// I - Font file object
 			*temp_array;	// Temporary width sub-array
     int			w0, w1;		// Widths
 
-    // Create a CIDSystemInfo mapping to Adobe UCS2 v0 (Unicode)
-    if ((sidict = pdfioDictCreate(file_obj->pdf)) == NULL)
-      goto done;
-
-    pdfioDictSetString(sidict, "Registry", "Adobe");
-    pdfioDictSetString(sidict, "Ordering", "Identity-H");
-    pdfioDictSetNumber(sidict, "Supplement", 0);
-
-    // Create a CIDToGIDMap object for the Unicode font...
-    if ((cid2gid = pdfioDictCreate(file_obj->pdf)) == NULL)
-      goto done;
-
-#ifndef DEBUG
-    pdfioDictSetName(cid2gid, "Filter", "FlateDecode");
-#endif // !DEBUG
-
-    if ((cid2gid_obj = pdfioFileCreateObj(file_obj->pdf, cid2gid)) == NULL)
-      goto done;
-
-#ifdef DEBUG
-    if ((st = pdfioObjCreateStream(cid2gid_obj, PDFIO_FILTER_NONE)) == NULL)
-#else
-    if ((st = pdfioObjCreateStream(cid2gid_obj, PDFIO_FILTER_FLATE)) == NULL)
-#endif // DEBUG
-      goto done;
-
-    if ((buffer = (unsigned char *)malloc(PDFIO_BUF_SIZE)) == NULL)
-      goto done;
-
     cmap = ttfGetCMap(font, &num_cmap);
-
     PDFIO_DEBUG("create_font: num_cmap=%u\n", (unsigned)num_cmap);
 
-    for (i = 0, bufptr = buffer, bufend = buffer + PDFIO_BUF_SIZE; i < num_cmap; i ++)
-    {
-      if (cmap[i] < 0 || cmap[i] >= 0x10000)
-      {
-        // Map undefined/out-of-range glyph to .notdef...
-        *bufptr++ = 0;
-        *bufptr++ = 0;
-      }
-      else
-      {
-        // Map to specified glyph...
-	PDFIO_DEBUG("create_font: cmap[U+%04x]=%d\n", (unsigned)i, cmap[i]);
-
-        *bufptr++ = (unsigned char)(cmap[i] >> 8);
-        *bufptr++ = (unsigned char)(cmap[i] & 255);
-      }
-
-      if (bufptr >= bufend)
-      {
-        // Flush buffer...
-        if (!pdfioStreamWrite(st, buffer, (size_t)(bufptr - buffer)))
-        {
-	  pdfioStreamClose(st);
-	  free(buffer);
-	  goto done;
-        }
-
-        bufptr = buffer;
-      }
-    }
-
-    if (bufptr > buffer)
-    {
-      // Flush buffer...
-      if (!pdfioStreamWrite(st, buffer, (size_t)(bufptr - buffer)))
-      {
-	pdfioStreamClose(st);
-	free(buffer);
-	goto done;
-      }
-    }
-
-    pdfioStreamClose(st);
-    free(buffer);
-
-    // Encoding CMap object
-//    if (!file_obj->pdf->unicode_obj && !create_unicode_encoding(file_obj->pdf))
-//      goto done;
-
-    if ((encoding_obj = create_unicode_encoding(file_obj->pdf, basefont, num_cmap, cmap)) == NULL)
-      goto done;
-
-    // Create a CIDFontType2 dictionary for the Unicode font...
-    if ((type2 = pdfioDictCreate(file_obj->pdf)) == NULL)
-      goto done;
-
-    // Width array
+    // Create the width array...
     if ((w_array = pdfioArrayCreate(file_obj->pdf)) == NULL)
       goto done;
 
-    for (i = 0, w0 = ttfGetWidth(font, 0), w1 = 0; i < num_cmap; w0 = w1)
+    for (i = 0, num_widths = 0; i < num_cmap; i ++)
     {
-      for (j = 1; (i + j) < num_cmap; j ++)
+      if (cmap[i] >= num_widths)
+        num_widths = cmap[i] + 1;
+    }
+
+    PDFIO_DEBUG("create_font: num_widths=%d\n", num_widths);
+
+    if (num_widths == 0)
+      goto done;
+    else if (num_widths > 65536)
+      num_widths = 65536;
+
+    if ((widths = (int *)calloc(num_widths, sizeof(int))) == NULL)
+      goto done;
+
+    for (i = 0; i < num_cmap; i ++)
+    {
+      if (cmap[i] >= 0 && cmap[i] < num_widths)
+        widths[cmap[i]] = ttfGetWidth(font, i);
+    }
+
+    for (i = 0, w0 = widths[0], w1 = 0; i < num_widths; w0 = w1)
+    {
+      for (j = 1; (i + j) < num_widths; j ++)
       {
-        if ((w1 = ttfGetWidth(font, (int)(i + j))) != w0)
+        if ((w1 = widths[i + j]) != w0)
           break;
       }
 
@@ -3958,16 +3890,19 @@ create_font(pdfio_obj_t *file_obj,	// I - Font file object
         pdfioArrayAppendNumber(w_array, (double)i);
 
         if ((temp_array = pdfioArrayCreate(file_obj->pdf)) == NULL)
+        {
+          free(widths);
 	  goto done;
+	}
 
         pdfioArrayAppendNumber(temp_array, w0);
-        for (i ++; i < num_cmap && pdfioArrayGetSize(temp_array) < 8191; i ++, w0 = w1)
+        for (i ++; i < num_widths && pdfioArrayGetSize(temp_array) < 8191; i ++, w0 = w1)
         {
-          if ((w1 = ttfGetWidth(font, (int)i)) == w0 && i < (num_cmap - 6))
+          if ((w1 = widths[i]) == w0 && i < (num_widths - 6))
           {
             for (j = 1; j < 4; j ++)
             {
-              if (ttfGetWidth(font, (int)(i + j)) != w0)
+              if (widths[i + j] != w0)
                 break;
             }
 
@@ -3982,12 +3917,25 @@ create_font(pdfio_obj_t *file_obj,	// I - Font file object
       }
     }
 
+    free(widths);
+
+    // Create a CIDSystemInfo mapping to Adobe UCS2 v0 (Unicode)
+    if ((sidict = pdfioDictCreate(file_obj->pdf)) == NULL)
+      goto done;
+
+    pdfioDictSetString(sidict, "Registry", "Adobe");
+    pdfioDictSetString(sidict, "Ordering", "Identity-H");
+    pdfioDictSetNumber(sidict, "Supplement", 0);
+
     // Then the dictionary for the CID base font...
+    if ((type2 = pdfioDictCreate(file_obj->pdf)) == NULL)
+      goto done;
+
     pdfioDictSetName(type2, "Type", "Font");
     pdfioDictSetName(type2, "Subtype", "CIDFontType2");
     pdfioDictSetName(type2, "BaseFont", basefont);
     pdfioDictSetDict(type2, "CIDSystemInfo", sidict);
-    pdfioDictSetObj(type2, "CIDToGIDMap", cid2gid_obj);
+    pdfioDictSetName(type2, "CIDToGIDMap", "Identity");
     pdfioDictSetObj(type2, "FontDescriptor", desc_obj);
     pdfioDictSetArray(type2, "W", w_array);
 
@@ -4001,6 +3949,9 @@ create_font(pdfio_obj_t *file_obj,	// I - Font file object
       goto done;
 
     pdfioArrayAppendObj(descendants, type2_obj);
+
+    if ((encoding_obj = create_unicode_encoding(file_obj->pdf, basefont, num_cmap, cmap)) == NULL)
+      goto done;
 
     if ((dict = pdfioDictCreate(file_obj->pdf)) == NULL)
       goto done;
@@ -4347,7 +4298,7 @@ create_unicode_encoding(
 	else
 	  snprintf(cidchar->input, sizeof(cidchar->input), "%02X%02X%02X%02X", 0xf0 | (i >> 18), 0x80 | ((i >> 12) & 0x3f), 0x80 | ((i >> 6) & 0x3f), 0x80 | (i & 0x3f));
 
-	cidchar->output = i;
+	cidchar->output = cmap[i];
 	cidchar ++;
 	num_cidchars ++;
 
@@ -4432,7 +4383,7 @@ create_unicode_encoding(
 	  snprintf(cidchar->input, sizeof(cidchar->input), "%04X%04X", 0xd800 | (temp >> 10), 0xdc00 | (temp & 0x3ff));
 	}
 
-	cidchar->output = i;
+	cidchar->output = cmap[i];
 	cidchar ++;
 	num_cidchars ++;
 
@@ -4467,7 +4418,7 @@ create_unicode_encoding(
       cidrange->output = 0xe000;
       cidrange ++;
 
-      // Add extended planes
+      // Add supplemental planes
       for (i = 0x10000; i < TTF_FONT_MAX_CHAR; i += 0x400)
       {
 	// Set the UTF-16 prefix for this range of 4096 characters...
@@ -4494,7 +4445,8 @@ create_unicode_encoding(
 
   if (num_cidchars > 0 && !write_cidchars(st, num_cidchars, cidchars))
     goto error;
-  else if (num_cidranges > 0 && !write_cidranges(st, num_cidranges, cidranges))
+
+  if (num_cidranges > 0 && !write_cidranges(st, num_cidranges, cidranges))
     goto error;
 
   if (!pdfioStreamPuts(st,
