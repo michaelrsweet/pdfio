@@ -1,11 +1,13 @@
 ---
-name: Bug report
-about: Create a report to help us improve
+name: Bug Report w/o Pull Request
+about: Report a problem
 title: ''
-labels: ''
+labels: bug
 assignees: ''
 
 ---
+
+**If you plan on submitting a pull request for this issue, please simply submit the pull request to save us both time. Thank you!**
 
 **Describe the bug**
 A clear and concise description of what the bug is.
@@ -30,3 +32,6 @@ If applicable, add screenshots to help explain your problem.
 
 **Additional context**
 Add any other context about the problem here.
+
+**Proposed Changes**
+Describe any change you think will solve the problem and/or attach a git/unified diff of the changes.
